@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Managing, connecting and disconnecting sources now requires the “Sources” permission, and only admins can set source settings to environment variables.
+
+### Fixed
+- Fixed a high-severity information disclosure vulnerability.
+- Fixed a high-severity authorization bypass vulnerability.
+
 ## 1.0.10 - 2026-11-29
 
 ### Fixed

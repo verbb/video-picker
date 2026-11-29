@@ -4,9 +4,11 @@ namespace verbb\videopicker\controllers;
 use verbb\videopicker\VideoPicker;
 
 use Craft;
+use craft\elements\User;
 use craft\helpers\Db;
 use craft\web\Controller;
 
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 use verbb\auth\Auth;
@@ -19,7 +21,8 @@ class AuthController extends Controller
     // Properties
     // =========================================================================
 
-    protected array|int|bool $allowAnonymous = ['connect', 'callback'];
+    // Only the OAuth provider callback is anonymous. It checks the user who started the connection instead.
+    protected array|int|bool $allowAnonymous = ['callback'];
 
 
     // Public Methods
@@ -37,6 +40,9 @@ class AuthController extends Controller
 
     public function actionConnect(): ?Response
     {
+        $this->requirePermission('videoPicker-sources');
+        $this->requirePostRequest();
+
         $sourceHandle = $this->request->getRequiredParam('source');
 
         try {
@@ -46,6 +52,9 @@ class AuthController extends Controller
 
             // Keep track of which source instance is for, so we can fetch it in the callback
             Session::set('sourceHandle', $sourceHandle);
+
+            // Keep track of who started the connection, so the callback can check they're still allowed to finish it
+            Session::set('videoPickerUserId', Craft::$app->getUser()->getId());
 
             return Auth::$plugin->getOAuth()->connect('video-picker', $source);
         } catch (Throwable $e) {
@@ -64,7 +73,9 @@ class AuthController extends Controller
     {
         // Restore the session data that we saved before authorization redirection from the cache back to session
         Session::restoreSession($this->request->getParam('state'));
-        
+
+        $this->_requireAuthorizedInitiator();
+
         // Get both the origin (failure) and redirect (success) URLs
         $origin = Session::get('origin');
         $redirect = Session::get('redirect');
@@ -118,6 +129,9 @@ class AuthController extends Controller
 
     public function actionDisconnect(): ?Response
     {
+        $this->requirePermission('videoPicker-sources');
+        $this->requirePostRequest();
+
         $sourceHandle = $this->request->getRequiredParam('source');
 
         if (!($source = VideoPicker::$plugin->getSources()->getSourceByHandle($sourceHandle))) {
@@ -131,6 +145,32 @@ class AuthController extends Controller
         Db::update('{{%video_picker_sources}}', ['cache' => null], ['id' => $source->id]);
 
         return $this->asModelSuccess($source, Craft::t('video-picker', '{provider} disconnected.', ['provider' => $source->providerName]), 'source');
+    }
+
+
+    // Private Methods
+    // =========================================================================
+
+    private function _requireAuthorizedInitiator(): void
+    {
+        $userId = Session::get('videoPickerUserId');
+
+        // Only accept callbacks for a connection started by a user who can still manage sources
+        if (!is_int($userId) && !(is_string($userId) && ctype_digit($userId))) {
+            throw new ForbiddenHttpException('The connection is no longer authorized.');
+        }
+
+        $user = Craft::$app->getUsers()->getUserById((int)$userId);
+
+        if (
+            !$user ||
+            $user->getStatus() !== User::STATUS_ACTIVE ||
+            $user->locked ||
+            $user->passwordResetRequired ||
+            !$user->can('videoPicker-sources')
+        ) {
+            throw new ForbiddenHttpException('The connection is no longer authorized.');
+        }
     }
 
 }

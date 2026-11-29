@@ -5,6 +5,7 @@ use verbb\videopicker\VideoPicker;
 use verbb\videopicker\base\SourceInterface;
 
 use Craft;
+use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Json;
 use craft\web\Controller;
@@ -17,6 +18,17 @@ class SourcesController extends Controller
 {
     // Public Methods
     // =========================================================================
+
+    public function beforeAction($action): bool
+    {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+
+        $this->requirePermission('videoPicker-sources');
+
+        return true;
+    }
 
     public function actionIndex(): Response
     {
@@ -87,14 +99,17 @@ class SourcesController extends Controller
         $sourcesService = VideoPicker::$plugin->getSources();
         $sourceId = $this->request->getParam('sourceId') ?: null;
         $type = $this->request->getParam('type');
+        $oldSource = null;
 
         if ($sourceId) {
             $oldSource = $sourcesService->getSourceById($sourceId);
-            
+
             if (!$oldSource) {
                 throw new BadRequestHttpException("Invalid source ID: $sourceId");
             }
         }
+
+        $settings = $this->request->getParam("types.$type");
 
         $source = $sourcesService->createSource([
             'id' => $sourceId,
@@ -102,8 +117,14 @@ class SourcesController extends Controller
             'name' => $this->request->getParam('name'),
             'handle' => $this->request->getParam('handle'),
             'enabled' => (bool)$this->request->getParam('enabled'),
-            'settings' => $this->request->getParam("types.$type"),
+            'settings' => $settings,
         ]);
+
+        if (!Craft::$app->getUser()->getIsAdmin() && ($attribute = $this->_newEnvironmentReference($settings, $oldSource))) {
+            $source->addError($attribute, Craft::t('video-picker', 'Only admins can use environment variables here.'));
+
+            return $this->asModelFailure($source, Craft::t('video-picker', 'Couldn’t save source.'), 'source');
+        }
 
         if (!$sourcesService->saveSource($source)) {
             return $this->asModelFailure($source, Craft::t('video-picker', 'Couldn’t save source.'), 'source');
@@ -133,5 +154,54 @@ class SourcesController extends Controller
         VideoPicker::$plugin->getSources()->deleteSourceById($sourceId);
 
         return $this->asSuccess();
+    }
+
+
+    // Private Methods
+    // =========================================================================
+
+    /**
+     * Resolved settings reach the OAuth authorize URL and other places users can read, so only admins can point a
+     * setting at an environment variable. Values left as they're stored are allowed, so others can still edit
+     * sources an admin set up. Returns the first setting that adds a reference.
+     */
+    private function _newEnvironmentReference(mixed $settings, ?SourceInterface $oldSource): ?string
+    {
+        if (!is_array($settings)) {
+            return null;
+        }
+
+        $stored = $oldSource?->getSettings() ?? [];
+
+        foreach ($settings as $key => $value) {
+            if ($this->_containsEnvironmentReference($value) && ($stored[$key] ?? null) !== $value) {
+                return (string)$key;
+            }
+        }
+
+        return null;
+    }
+
+    private function _containsEnvironmentReference(mixed $value): bool
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if ($this->_containsEnvironmentReference($item)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (!is_string($value) || !str_contains($value, '$')) {
+            return false;
+        }
+
+        // The `${VAR}`, `$VAR` and `/$VAR/` forms that `App::parseEnv()` resolves. Craft 4 releases differ in which
+        // shapes they resolve, so a value the installed version would change counts as well.
+        return preg_match('/\$\{\w+}/', $value) === 1
+            || preg_match('/(?<=^|\/)\$\w+(?=$|\/)/', $value) === 1
+            || (preg_match('/\$\w/', $value) === 1 && App::parseEnv($value) !== $value);
     }
 }
