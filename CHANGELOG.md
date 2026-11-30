@@ -134,7 +134,7 @@
 
 ### Fixed
 - Fixed OAuth callback transaction validation.
-- Fixed authorization for connecting and disconnecting OAuth sources.
+- Fixed authorization for connecting and disconnecting OAuth sources. ([GHSA-hp7p-x8fw-pvg9](https://github.com/verbb/video-picker/security/advisories/GHSA-hp7p-x8fw-pvg9))
 - Fixed OAuth callback redirects being evaluated as Twig templates.
 
 ## 2.0.11 - 2026-09-13
