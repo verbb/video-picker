@@ -6,8 +6,8 @@
 - Managing, connecting and disconnecting sources now requires the “Sources” permission, and only admins can set source settings to environment variables.
 
 ### Fixed
-- Fixed a high-severity information disclosure vulnerability.
-- Fixed a high-severity authorization bypass vulnerability.
+- Fixed a high-severity information disclosure vulnerability. ([GHSA-hp7p-x8fw-pvg9](https://github.com/verbb/video-picker/security/advisories/GHSA-hp7p-x8fw-pvg9))
+- Fixed a high-severity authorization bypass vulnerability. ([GHSA-hp7p-x8fw-pvg9](https://github.com/verbb/video-picker/security/advisories/GHSA-hp7p-x8fw-pvg9))
 
 ## 1.0.10 - 2026-11-29
 
