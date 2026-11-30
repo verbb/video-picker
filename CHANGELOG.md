@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.11 - 2026-11-30
 
 ### Changed
 - Managing, connecting and disconnecting sources now requires the “Sources” permission, and only admins can set source settings to environment variables.
