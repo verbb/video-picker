@@ -116,7 +116,7 @@ class Wistia extends CredentialsSource
     {
         $data = $this->cachedVideoRequest('GET', 'medias/' . $id . '.json');
 
-        if (is_array($data) && !empty($data['hashed_id'])) {
+        if (is_array($data) && !empty($data['hashed_id']) && $this->_isPlayableMedia($data)) {
             return $this->_parseVideo($data);
         }
 
@@ -257,7 +257,7 @@ class Wistia extends CredentialsSource
         $items = is_array($response) ? $response : [];
 
         foreach ($items as $videoData) {
-            if (is_array($videoData)) {
+            if (is_array($videoData) && $this->_isPlayableMedia($videoData)) {
                 $videos[] = $this->_parseVideo($videoData);
             }
         }
@@ -265,10 +265,22 @@ class Wistia extends CredentialsSource
         $perPage = $query['per_page'];
         $page = $query['page'];
 
+        // Count all listed media, including skipped images and documents, so they can't hide later pages.
         return [
             'videos' => $videos,
-            'nextPage' => count($videos) >= $perPage ? $page + 1 : null,
+            'nextPage' => count($items) >= $perPage ? $page + 1 : null,
         ];
+    }
+
+    /**
+     * Wistia accounts also hold images and documents, which the player can't show as a video.
+     * Media without a type are kept, as before.
+     */
+    private function _isPlayableMedia(array $data): bool
+    {
+        $type = $data['type'] ?? null;
+
+        return $type === null || in_array($type, ['Video', 'Audio'], true);
     }
 
     private function _parseVideo(array $data): Video

@@ -28,6 +28,7 @@
 - Fixed turning off Show Controls not hiding the player controls for Mux videos.
 - Fixed some field and video explorer text, including play counts, the Private badge, durations and screen-reader announcements, not being translated in the control panel.
 - Fixed embedded players failing to load when Craft’s `translationDebugOutput` setting is enabled.
+- Fixed Wistia images and documents appearing in the video explorer and being accepted as videos.
 
 ## 2.2.1 - 2026-11-29
 
