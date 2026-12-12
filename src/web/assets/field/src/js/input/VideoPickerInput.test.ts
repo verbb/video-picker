@@ -92,6 +92,26 @@ it('resolves a custom provider URL when the editor commits the input', async () 
     expect(input.currentVideo.title).toBe('Custom provider video');
 });
 
+it('keeps the resolved preview when the input loses focus with the same URL', async () => {
+    const { input, requests } = fixture();
+    input.fetchVideo();
+    // The server can answer with the canonical URL rather than the one typed.
+    requests[0].resolve({ data: { url: 'https://vimeo.com/1?canonical', title: 'Resolved' } });
+    await settle();
+    input.commitVideoFetch();
+    expect(Craft.sendActionRequest).toHaveBeenCalledOnce();
+    expect(input.currentVideo.title).toBe('Resolved');
+});
+
+it('looks the URL up again on commit when the last lookup failed', async () => {
+    const { input, requests } = fixture();
+    input.fetchVideo();
+    requests[0].resolve({ data: { error: 'Unavailable' } });
+    await settle();
+    input.commitVideoFetch();
+    expect(Craft.sendActionRequest).toHaveBeenCalledTimes(2);
+});
+
 it.each([
     { state: 'the preview is hidden', sourceCount: 1, showPreview: false, errors: {} },
     { state: 'sources are unavailable', sourceCount: 0, showPreview: true, errors: {} },

@@ -62,6 +62,8 @@ export class VideoPickerInput {
     private allowUrlInput = true;
     private allowSearch = true;
     private currentVideo: VideoData | null = null;
+    /** The URL `currentVideo` was resolved for, which can differ from the canonical URL it holds. */
+    private resolvedUrl: string | null = null;
     private requestVersion = 0;
 
     private wrap!: HTMLElement;
@@ -94,6 +96,7 @@ export class VideoPickerInput {
         this.videoUrl = this.currentVideo?.url ?? null;
 
         this.buildDom();
+        this.resolvedUrl = this.currentVideo ? this.videoUrl : null;
         this.bindEvents();
         this.syncPreview();
     }
@@ -361,6 +364,12 @@ export class VideoPickerInput {
         if (!isResolvableVideoUrl(url) && !isHttpVideoUrl(url)) {
             this.videoError = null;
             this.syncPreview();
+            return;
+        }
+
+        // Pressing a preview control blurs the input first. Looking up the same URL again would replace the card
+        // under the pointer and lose the click.
+        if (this.currentVideo && !this.loadingVideo && !this.collectErrors().length && url === this.resolvedUrl) {
             return;
         }
 
@@ -648,6 +657,7 @@ export class VideoPickerInput {
             onSelect: (video) => {
                 this.cancelVideoFetch();
                 this.currentVideo = video;
+                this.resolvedUrl = video.url ?? null;
                 this.videoError = null;
                 this.setPostedUrl(video.url ?? null, { notifyForm: true });
                 if (this.urlInput) {
@@ -725,6 +735,7 @@ export class VideoPickerInput {
                     this.videoError = response.data.error;
                 } else {
                     this.currentVideo = response.data;
+                    this.resolvedUrl = requestedUrl;
                 }
             })
             .catch((error: unknown) => {
