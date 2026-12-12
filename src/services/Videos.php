@@ -132,6 +132,11 @@ class Videos extends Component
                     $this->saveVideo($fresh);
 
                     if ($field instanceof VideoPickerField) {
+                        // A successful refresh ends this field's private revalidate backoff.
+                        if ($previous->private) {
+                            Craft::$app->getCache()->delete($this->_privateBackoffKey($record, $revalidateSources));
+                        }
+
                         $fresh->sourceHandle = $this->_preferredSourceHandle(
                             $this->_compatibleSourcesForUrl($allowedSources, $videoUrl) ?: $allowedSources,
                             $fresh->sourceHandle,
@@ -196,6 +201,20 @@ class Videos extends Component
                 // Expired (or private field-scoped) — sync revalidate.
                 $revalidateSources = $compatible ?: $allowedSources;
 
+                // A private failure backs off like public rows do, but per row and source set,
+                // so another field's account can't block this one. During the backoff the field
+                // gets the same URL-only miss, never the snapshot.
+                $privateBackoffKey = $fieldScopedPrivate ? $this->_privateBackoffKey($record, $revalidateSources) : null;
+                $privateBackoff = $privateBackoffKey ? Craft::$app->getCache()->get($privateBackoffKey) : false;
+
+                if (is_array($privateBackoff)) {
+                    return $this->_videosByUrl[$memoKey] = $this->_privateCacheMiss(
+                        $videoUrl,
+                        (string)($privateBackoff['error'] ?? ''),
+                        (string)($privateBackoff['status'] ?? self::CACHE_UNAVAILABLE),
+                    );
+                }
+
                 foreach ($revalidateSources as $source) {
                     if ($source->getVideoIdFromUrl($videoUrl)) {
                         // Bust provider app cache so revalidate isn’t served from TTL API cache.
@@ -230,6 +249,12 @@ class Videos extends Component
                 $this->_markRevalidateFailure($record, $status, $error);
 
                 if ($fieldScopedPrivate) {
+                    Craft::$app->getCache()->set(
+                        $privateBackoffKey,
+                        ['status' => $status, 'error' => $error],
+                        DateTimeHelper::intervalToSeconds(new DateInterval(self::REVALIDATE_BACKOFF)),
+                    );
+
                     return $this->_videosByUrl[$memoKey] = $this->_privateCacheMiss($videoUrl, $error, $status);
                 }
 
@@ -747,6 +772,18 @@ class Videos extends Component
         $video->cacheError = $error;
 
         return $video;
+    }
+
+    /**
+     * Cache key for a field's private revalidate backoff. The row ID changes when the row is
+     * cleared, and the source handles keep one account's failure from blocking another's.
+     */
+    private function _privateBackoffKey(VideoRecord $record, array $sources): string
+    {
+        $handles = array_map(static fn(SourceInterface $source) => $source->handle, $sources);
+        sort($handles);
+
+        return 'video-picker:private-backoff:' . md5(Json::encode([$record->id, $handles]));
     }
 
     private function _recordIsExpired(VideoRecord $record): bool
