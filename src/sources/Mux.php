@@ -170,6 +170,11 @@ class Mux extends CredentialsSource
             unset($params['start']);
         }
 
+        // player.mux.com treats a present boolean as on unless it's `false`, so `controls=0` wouldn't hide them.
+        if (array_key_exists('controls', $params)) {
+            $params['controls'] = 'false';
+        }
+
         return $params;
     }
 
