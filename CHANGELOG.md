@@ -21,6 +21,7 @@
 - Fixed Cloudflare Stream videos that are still processing showing a duration of “00:-1” and being rejected by a field’s Minimum Duration.
 - Fixed Bunny Stream direct play URLs from `player.mediadelivery.net` and `iframe.mediadelivery.net` not resolving through the Bunny Stream source.
 - Fixed Dailymotion Channel Uploads not loading when the Channel Username was a channel name starting with “x”.
+- Fixed video explorer searches for Dailymotion and Sprout Video sources not finding titles whose accented or other non-English letters differed in case from the search.
 
 ## 2.2.1 - 2026-11-29
 

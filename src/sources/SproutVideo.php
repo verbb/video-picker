@@ -227,7 +227,7 @@ class SproutVideo extends CredentialsSource
         // Sprout has no keyword search — filter the current page by title.
         $result['videos'] = array_values(array_filter(
             $result['videos'],
-            fn(Video $video) => stripos((string)$video->title, $search) !== false,
+            fn(Video $video) => mb_stripos((string)$video->title, $search) !== false,
         ));
 
         return $result;
