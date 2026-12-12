@@ -37,6 +37,7 @@
 - Fixed users who can manage sources but not their credentials getting no reason when a source save was refused, and being told credentials were configured when they weren’t.
 - Fixed Video Picker fields offering Browse videos and URL lookups to users without the Explore videos permission, which always failed with a “not authorized” error.
 - Fixed the Video Picker field showing “0 plays” for videos whose provider doesn’t report a play count, and Vimeo videos with hidden stats reporting `plays` as `0` instead of `null`.
+- Fixed Video Picker fields not firing Craft’s `defineKeywords`, `defineInputHtml` and `afterElementSave` field events.
 
 ## 2.2.1 - 2026-11-29
 

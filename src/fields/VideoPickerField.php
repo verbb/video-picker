@@ -169,7 +169,16 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         ]);
     }
 
+    /**
+     * Keeps the optional element this field has always accepted. Craft's implementation
+     * builds the input through inputHtml() and fires the defineInputHtml event.
+     */
     public function getInputHtml(mixed $value, ?ElementInterface $element = null): string
+    {
+        return parent::getInputHtml($value, $element);
+    }
+
+    protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $view = Craft::$app->getView();
 
@@ -321,7 +330,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         return parent::serializeValue($value, $element);
     }
 
-    public function getSearchKeywords(mixed $value, ElementInterface $element): string
+    protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
         $keywords = [];
 
@@ -342,13 +351,13 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
     {
         $value = $element->getFieldValue($this->handle);
 
-        if (!($value instanceof Video)) {
-            return;
+        if ($value instanceof Video) {
+            // Seed programmatically assigned videos, but only a provider fetch may
+            // replace an existing snapshot or extend its expiry.
+            VideoPicker::$plugin->getVideos()->saveVideo($value, false);
         }
 
-        // Seed programmatically assigned videos, but only a provider fetch may
-        // replace an existing snapshot or extend its expiry.
-        VideoPicker::$plugin->getVideos()->saveVideo($value, false);
+        parent::afterElementSave($element, $isNew);
     }
 
     public function getContentGqlType(): array|Type
