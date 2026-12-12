@@ -6,7 +6,7 @@
 
 import { ExplorerDialog } from '../explorer/ExplorerDialog.js';
 import { PreviewDialog } from '../preview/PreviewDialog.js';
-import { formatErrorHtml } from '../utils/ajaxErrors.js';
+import { formatErrorText } from '../utils/ajaxErrors.js';
 import { debounce, formatPlays, formatTimeAgo } from '../utils/formatVideo.js';
 import { isHttpVideoUrl, isResolvableVideoUrl } from '../utils/videoUrl.js';
 import { createVideoThumb, type VideoData } from '../video/VideoCard.js';
@@ -743,7 +743,7 @@ export class VideoPickerInput {
                     return;
                 }
 
-                this.videoError = formatErrorHtml(error);
+                this.videoError = formatErrorText(error);
             })
             .finally(() => {
                 if (this.requestVersion !== requestVersion) {

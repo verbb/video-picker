@@ -113,6 +113,23 @@ it('looks the URL up again on commit when the last lookup failed', async () => {
 });
 
 it.each([
+    { statusText: 'Forbidden', expected: 'Forbidden: User is not authorized to perform this action.' },
+    // HTTP/2 responses have no status text.
+    { statusText: '', expected: 'User is not authorized to perform this action.' },
+])('shows a failed lookup as plain text (status text: "$statusText")', async ({ statusText, expected }) => {
+    const { input, requests } = fixture();
+    input.fetchVideo();
+    requests[0].reject({ response: { statusText, data: {
+        message: 'User is not authorized to perform this action.',
+        file: '/app/src/web/Controller.php',
+        line: 521,
+    } } });
+    await settle();
+    expect(input.videoError).toBe(expected);
+    expect(input.loadingVideo).toBe(false);
+});
+
+it.each([
     { state: 'the preview is hidden', sourceCount: 1, showPreview: false, errors: {} },
     { state: 'sources are unavailable', sourceCount: 0, showPreview: true, errors: {} },
     { state: 'the preview has an error', sourceCount: 1, showPreview: true, errors: { url: ['Unavailable'] } },

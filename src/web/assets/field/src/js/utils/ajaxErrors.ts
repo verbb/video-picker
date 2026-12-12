@@ -74,9 +74,9 @@ export const getErrorMessage = (error: unknown): AjaxErrorInfo => {
     return content;
 };
 
-/** HTML fragment matching BEFORE's `<strong>…</strong><br><small>…</small>` error markup. */
-export const formatErrorHtml = (error: unknown): string => {
+/** Plain-text message for places that render errors as text: the status text, when there is one, and the message. */
+export const formatErrorText = (error: unknown): string => {
     const info = getErrorMessage(error);
 
-    return `<strong>${info.heading}</strong><br><small>${info.text}<br>${info.trace}</small>`;
+    return [info.heading, info.text].filter(Boolean).join(': ');
 };
