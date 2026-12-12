@@ -6,12 +6,14 @@ use verbb\videopicker\helpers\Plugin as PluginHelper;
 use verbb\videopicker\helpers\SourceSecurity;
 use verbb\videopicker\base\CredentialSourceInterface;
 use verbb\videopicker\base\SourceInterface;
+use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
 
 use Craft;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Json;
 use craft\web\Controller;
+use craft\web\ErrorHandler;
 
 use yii\web\BadRequestHttpException;
 use yii\web\NotFoundHttpException;
@@ -244,6 +246,19 @@ class SourcesController extends Controller
             return $this->asJson([
                 'success' => true,
             ]);
+        } catch (ProviderException $e) {
+            $errorHandler = Craft::$app->getErrorHandler();
+
+            // Outside devMode, Craft replaces an exception's message with "A server error occurred.", which hides why
+            // the provider refused. Show the provider's reason instead, and leave the full exception to Craft when it
+            // would show the details anyway.
+            if ($errorHandler instanceof ErrorHandler && $errorHandler->showExceptionDetails()) {
+                throw $e;
+            }
+
+            $errorHandler->logException($e);
+
+            return $this->asFailure($e->getReason());
         } catch (Throwable $e) {
             throw $e;
         }

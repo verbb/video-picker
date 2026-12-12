@@ -7,6 +7,7 @@ use craft\helpers\StringHelper;
 
 use verbb\auth\base\CredentialsProviderInterface;
 use verbb\auth\base\CredentialsProviderTrait;
+use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\helpers\SourceSecurity;
 
 use Psr\Http\Message\ResponseInterface;
@@ -140,8 +141,8 @@ abstract class CredentialsSource extends Source implements CredentialSourceInter
     }
 
     /**
-     * Validate credentials against the provider API. Throw with a provider message on failure
-     * so CP Connect can surface API errors (and devMode stack traces) via Craft AJAX.
+     * Validate credentials against the provider API. Throw a `ProviderException` with the provider's message on
+     * failure so CP Connect can show it in any mode (devMode also shows the stack trace).
      */
     protected function pingCredentials(): void
     {
@@ -196,20 +197,20 @@ abstract class CredentialsSource extends Source implements CredentialSourceInter
     protected function assertApiResponse(mixed $response, string $providerName, ?callable $isValid = null): void
     {
         if (!is_array($response)) {
-            throw new \Exception(Craft::t('video-picker', 'Unexpected response from {provider}.', [
+            throw new ProviderException(Craft::t('video-picker', 'Unexpected response from {provider}.', [
                 'provider' => $providerName,
             ]));
         }
 
         if ($message = $this->extractApiErrorMessage($response)) {
-            throw new \Exception(Craft::t('video-picker', '{provider} API error: {message}', [
+            throw new ProviderException(Craft::t('video-picker', '{provider} API error: {message}', [
                 'provider' => $providerName,
                 'message' => $message,
             ]));
         }
 
         if ($isValid && !$isValid($response)) {
-            throw new \Exception(Craft::t('video-picker', 'Unable to connect to {provider}. Check your credentials.', [
+            throw new ProviderException(Craft::t('video-picker', 'Unable to connect to {provider}. Check your credentials.', [
                 'provider' => $providerName,
             ]));
         }

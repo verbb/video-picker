@@ -2,6 +2,7 @@
 namespace verbb\videopicker\sources;
 
 use verbb\videopicker\base\CredentialsSource;
+use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\models\Collection;
 use verbb\videopicker\models\Section;
 use verbb\videopicker\models\Video;
@@ -308,20 +309,20 @@ class Dailymotion extends CredentialsSource
         try {
             $data = $body === '' ? [] : Json::decode($body);
         } catch (Throwable) {
-            throw new \Exception(Craft::t('video-picker', 'Unexpected response from {provider}.', [
+            throw new ProviderException(Craft::t('video-picker', 'Unexpected response from {provider}.', [
                 'provider' => static::displayName(),
             ]));
         }
 
         if ($message = $this->extractApiErrorMessage($data)) {
-            throw new \Exception(Craft::t('video-picker', '{provider} API error: {message}', [
+            throw new ProviderException(Craft::t('video-picker', '{provider} API error: {message}', [
                 'provider' => static::displayName(),
                 'message' => $message,
             ]));
         }
 
         if (empty($data['access_token'])) {
-            throw new \Exception(Craft::t('video-picker', 'Unable to connect to {provider}. Check your credentials.', [
+            throw new ProviderException(Craft::t('video-picker', 'Unable to connect to {provider}. Check your credentials.', [
                 'provider' => static::displayName(),
             ]));
         }

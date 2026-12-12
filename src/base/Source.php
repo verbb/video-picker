@@ -2,6 +2,7 @@
 namespace verbb\videopicker\base;
 
 use verbb\videopicker\VideoPicker;
+use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\models\Video;
 use verbb\videopicker\records\Source as SourceRecord;
 
@@ -21,7 +22,6 @@ use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\helpers\SourceSecurity;
 
 use DateTime;
-use Exception;
 use Throwable;
 
 use yii\caching\TagDependency;
@@ -71,8 +71,17 @@ abstract class Source extends SavableComponent implements SourceInterface
         VideoPicker::error($source->name . ': ' . $message);
 
         if ($throwError) {
+            // The CP can show the provider's own response outside devMode, but not the file path in `$message`. A
+            // failure with no response, such as a timeout, describes the request instead, so it gets a general reason.
+            $reason = $exception instanceof RequestException && $exception->getResponse()
+                ? Craft::t('video-picker', '{provider} API error: {message}', [
+                    'provider' => $source::displayName(),
+                    'message' => $messageText,
+                ])
+                : Craft::t('video-picker', 'Unable to connect to the provider.');
+
             // Keep the original exception so callers can still read the HTTP status.
-            throw new Exception($message, 0, $exception);
+            throw new ProviderException($message, $reason, $exception);
         }
     }
 
