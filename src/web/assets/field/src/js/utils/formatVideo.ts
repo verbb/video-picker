@@ -4,7 +4,12 @@
  */
 
 export const formatPlays = (value: number | null | undefined): string => {
-    const num = value ?? 0;
+    // Providers that don't report a play count leave it null, which isn't the same as 0 plays.
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    const num = value;
 
     if (num >= 1_000_000_000) {
         const short = (num / 1_000_000_000).toFixed(1).replace(/\.0$/, '');

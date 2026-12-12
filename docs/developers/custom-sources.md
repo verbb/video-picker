@@ -173,7 +173,7 @@ class MySourceProvider extends OAuthSource
         $video->description = $data['description'];
         $video->sourceHandle = $this->handle;
         $video->id = $data['id'];
-        $video->plays = $data['plays'] ?? 0;
+        $video->plays = $data['plays'] ?? null;
         $video->title = $data['title'];
         $video->url = $data['url'];
         $video->width = $data['width'];

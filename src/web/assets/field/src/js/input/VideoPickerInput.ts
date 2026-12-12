@@ -537,13 +537,13 @@ export class VideoPickerInput {
         date.className = 'vp-single-video-meta-date';
         date.textContent = formatTimeAgo(this.currentVideo.date);
 
-        details.append(
-            author,
-            document.createTextNode(' • '),
-            plays,
-            document.createTextNode(' • '),
-            date,
-        );
+        details.append(author);
+
+        if (plays.textContent) {
+            details.append(document.createTextNode(' • '), plays);
+        }
+
+        details.append(document.createTextNode(' • '), date);
 
         const description = document.createElement('div');
         description.className = 'vp-single-video-meta-description';

@@ -315,7 +315,7 @@ class Vimeo extends OAuthSource
         $video->description = $data['description'] ?? null;
         $video->sourceHandle = $this->handle;
         $video->id = (int)substr($data['uri'], strlen('/videos/'));
-        $video->plays = $data['stats']['plays'] ?? 0;
+        $video->plays = $data['stats']['plays'] ?? null;
         $video->title = $data['name'] ?? null;
         $video->url = $this->_videoUrl($data, (string)$video->id);
         $video->width = $data['width'] ?? null;
