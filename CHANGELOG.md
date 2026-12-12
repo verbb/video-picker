@@ -6,6 +6,7 @@
 - The GraphQL scalar type for `thumbnails` is now named `VideoPickerArrayType`, so add it to any code-generator scalar mappings.
 
 ### Fixed
+- Fixed Vimeo custom URLs whose username starts with a number being read as a video ID, which saved the wrong video or failed with an “Unable to find the video” error.
 - Fixed Video Picker fields failing to save a video URL entered without `https://`, or with non-ASCII characters, even though the field’s preview found the video.
 - Fixed YouTube live stream URLs, watch URLs where `v` isn’t the first parameter, Privacy Enhanced (`youtube-nocookie.com`) embed URLs and Vimeo showcase URLs not resolving through their source.
 - Fixed videos entered with a URL other than the provider’s own, such as a YouTube `watch?v=` URL, being fetched again on every request and becoming unavailable when the provider request failed.

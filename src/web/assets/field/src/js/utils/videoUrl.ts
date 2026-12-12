@@ -6,8 +6,9 @@
 const YOUTUBE_ID =
     /(?:https?:\/\/)?(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*?&)?v=|embed\/|v\/|shorts\/|live\/|.+\?v=)|youtu\.be\/)([\w-]{11})/i;
 
+// The ID must be a whole path segment, so a custom URL such as vimeo.com/2020films/name isn't read as video 2020.
 const VIMEO_ID =
-    /(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|showcase\/[\w-]+\/video\/|video\/|)(\d+)/i;
+    /(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|showcase\/[\w-]+\/video\/|video\/|)(\d+)(?=[\/?#]|$)/i;
 
 const DAILYMOTION_ID =
     /(?:https?:\/\/)?(?:www\.)?(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/i;

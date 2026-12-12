@@ -73,7 +73,8 @@ class Vimeo extends OAuthSource
 
     public function getVideoIdFromUrl(string $url): ?string
     {
-        $pattern = '/(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|showcase\/[\w\-]+\/video\/|video\/|)(\d+)/';
+        // The ID must be a whole path segment, so a custom URL such as vimeo.com/2020films/name isn't read as video 2020.
+        $pattern = '/(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|showcase\/[\w\-]+\/video\/|video\/|)(\d+)(?=[\/?#]|$)/';
 
         if (preg_match($pattern, $url, $matches)) {
             return $matches[1];

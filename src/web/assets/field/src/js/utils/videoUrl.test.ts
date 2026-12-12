@@ -30,4 +30,19 @@ describe('isResolvableVideoUrl', () => {
     ])('does not resolve incomplete or unsupported input: %s', (url) => {
         expect(isResolvableVideoUrl(url)).toBe(false);
     });
+
+    it.each([
+        'https://vimeo.com/2020films/our-story',
+        'https://vimeo.com/1stavemachine/reel-2024',
+    ])('does not read a Vimeo custom URL as a video ID: %s', (url) => {
+        expect(isResolvableVideoUrl(url)).toBe(false);
+    });
+
+    it.each([
+        'https://vimeo.com/76979871/913062c8ff',
+        'https://vimeo.com/76979871?share=copy',
+        'https://player.vimeo.com/video/76979871',
+    ])('accepts Vimeo ID URLs with a hash, query or player path: %s', (url) => {
+        expect(isResolvableVideoUrl(url)).toBe(true);
+    });
 });

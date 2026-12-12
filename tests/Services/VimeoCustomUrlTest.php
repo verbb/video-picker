@@ -56,6 +56,20 @@ it('stores a URL the Vimeo source can parse back to the same video', function(ar
     'unlisted custom URL' => [['uri' => '/videos/123456789:913062c8ff', 'link' => 'https://vimeo.com/fixtureuser/custom-name'], 'https://vimeo.com/123456789/913062c8ff'],
 ]);
 
+it('reads a Vimeo video ID only from a whole path segment', function(string $url, ?string $expected) {
+    expect((new Vimeo())->getVideoIdFromUrl($url))->toBe($expected);
+})->with([
+    'custom URL with numeric user' => ['https://vimeo.com/2020films/our-story', null],
+    'custom URL with digit-led user' => ['https://vimeo.com/1stavemachine/reel-2024', null],
+    'ID' => ['https://vimeo.com/76979871', '76979871'],
+    'unlisted' => ['https://vimeo.com/76979871/913062c8ff', '76979871'],
+    'query string' => ['https://vimeo.com/76979871?share=copy', '76979871'],
+    'fragment' => ['https://vimeo.com/76979871#t=10s', '76979871'],
+    'player' => ['https://player.vimeo.com/video/76979871?h=913062c8ff', '76979871'],
+    'channel' => ['https://vimeo.com/channels/staffpicks/76979871', '76979871'],
+    'album' => ['https://vimeo.com/album/123/video/76979871', '76979871'],
+]);
+
 it('saves Vimeo videos that have a custom URL', function() {
     AdminUser::login();
     $suffix = bin2hex(random_bytes(4));
@@ -84,7 +98,7 @@ it('saves Vimeo videos that have a custom URL', function() {
     }
 });
 
-it('resolves pasted and previously stored Vimeo custom URLs through the Vimeo source', function(bool $allowed) {
+it('resolves pasted and previously stored Vimeo custom URLs through the Vimeo source', function(bool $allowed, string $alias) {
     AdminUser::login();
     $suffix = bin2hex(random_bytes(4));
     $field = new VideoPickerField(['name' => 'Custom URL alias', 'handle' => 'customAlias' . $suffix]);
@@ -94,7 +108,6 @@ it('resolves pasted and previously stored Vimeo custom URLs through the Vimeo so
     $original = $plugin->get('videos');
     // A source that doesn't allow this field must not resolve the alias for it.
     $source = new CustomUrlVimeo(['name' => 'Custom URL alias ' . $suffix, 'handle' => 'customAlias' . $suffix, 'enabled' => true, 'clientId' => 'fixture', 'clientSecret' => 'fixture', 'fields' => [$allowed ? $field->uid : StringHelper::UUID()]]);
-    $alias = 'https://vimeo.com/fixtureuser/custom-name';
     $url = 'https://vimeo.com/123456789';
 
     try {
@@ -127,4 +140,7 @@ it('resolves pasted and previously stored Vimeo custom URLs through the Vimeo so
 })->with([
     'field uses the source' => [true],
     'field does not use the source' => [false],
+])->with([
+    'custom URL' => ['https://vimeo.com/fixtureuser/custom-name'],
+    'custom URL with numeric user' => ['https://vimeo.com/2020films/custom-name'],
 ]);
