@@ -54,3 +54,20 @@ it('reads legacy emoji snapshots and upgrades their encoding on refresh', functi
         VideoRecord::deleteAll(['videoUrl' => $video->url]);
     }
 });
+
+it('keeps case-distinct video paths in separate snapshots', function() {
+    $base = 'https://example.test/letter-case/';
+    $urls = [$base . 'FilmA', $base . 'Filma'];
+
+    try {
+        foreach ($urls as $url) {
+            (new Videos())->saveVideo(new Video(['id' => basename($url), 'url' => $url, 'title' => basename($url)]));
+        }
+
+        foreach ($urls as $url) {
+            expect((new Videos())->getVideoByUrl($url)?->title)->toBe(basename($url));
+        }
+    } finally {
+        VideoRecord::deleteAll(['videoUrl' => $urls]);
+    }
+});

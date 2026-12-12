@@ -52,7 +52,8 @@ class Install extends Migration
         $this->createTable('{{%video_picker_videos}}', [
             'id' => $this->primaryKey(),
             'videoId' => $this->string()->notNull(),
-            'videoUrl' => $this->string()->notNull(),
+            // Video IDs in URLs are case-sensitive, but MySQL's default collations aren't.
+            'videoUrl' => $this->db->getIsMysql() ? 'varchar(255) BINARY NOT NULL' : $this->string()->notNull(),
             'data' => $this->text(),
             'dataVersion' => $this->smallInteger()->notNull()->defaultValue(0),
             'fetchedAt' => $this->dateTime()->null(),

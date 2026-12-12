@@ -6,6 +6,7 @@
 - The GraphQL scalar type for `thumbnails` is now named `VideoPickerArrayType`, so add it to any code-generator scalar mappings.
 
 ### Fixed
+- Fixed video URLs that differ only in letter case saving the wrong video on MySQL and MariaDB.
 - Fixed Vimeo custom URLs whose username starts with a number being read as a video ID, which saved the wrong video or failed with an “Unable to find the video” error.
 - Fixed unlisted Vimeo share links failing with “The requested video couldn’t be found.” for videos the connected Vimeo account doesn’t own.
 - Fixed Video Picker fields failing to save a video URL entered without `https://`, or with non-ASCII characters, even though the field’s preview found the video.
