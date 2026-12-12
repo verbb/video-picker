@@ -638,8 +638,9 @@ class Videos extends Component
         $previous = libxml_use_internal_errors(true);
 
         try {
+            // Without a declared charset, libxml reads the markup as ISO-8859-1 and garbles non-ASCII attributes.
             $document->loadHTML(
-                '<!doctype html><html><body>' . $html . '</body></html>',
+                '<!doctype html><html><head><meta charset="utf-8"></head><body>' . $html . '</body></html>',
                 LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING,
             );
         } finally {
@@ -1086,8 +1087,9 @@ class Videos extends Component
         $previous = libxml_use_internal_errors(true);
 
         try {
+            // Declare the charset, as `_canonicalizeEmbedCode()` does, so non-ASCII attributes aren't garbled.
             $document->loadHTML(
-                '<!doctype html><html><body>' . $code . '</body></html>',
+                '<!doctype html><html><head><meta charset="utf-8"></head><body>' . $code . '</body></html>',
                 LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING,
             );
         } finally {
