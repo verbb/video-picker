@@ -6,7 +6,36 @@ A source connects Video Picker to a video platform, so editors can browse, searc
 
 A source class extends one of three base classes. Extend `verbb\videopicker\base\OAuthSource` for a platform that connects with OAuth, `verbb\videopicker\base\CredentialsSource` for one that uses API keys, or `verbb\videopicker\base\Source` for one that needs neither. Both connected base classes use [Auth](https://github.com/verbb/auth) to store credentials and make requests.
 
-This OAuth example goes in `modules/sitemodule/MySourceProvider.php`. Install the provider’s `league/oauth2-client` package first, replace `SomeProvider` with its provider class, create the referenced settings template, and change the API paths and response keys to match the platform’s API.
+### Wrap the OAuth Provider
+
+An OAuth source connects through a [league/oauth2-client](https://oauth2-client.thephpleague.com/) provider that also uses Auth’s `verbb\auth\base\ProviderTrait`. The trait adds what Video Picker needs to connect and make API requests, and `getBaseApiUrl()` tells it where the platform’s API lives. Auth includes ready-made providers for many platforms in `verbb\auth\providers`, such as `verbb\auth\providers\Twitch`. Return one of those from `getOAuthProviderClass()` and skip this step if your platform is there.
+
+Otherwise, install the provider’s `league/oauth2-client` package and extend its provider class in `modules/sitemodule/MyOAuthProvider.php`. Replace `SomeProvider` with that class and set the platform’s API URL.
+
+```php
+namespace modules\sitemodule;
+
+use verbb\auth\base\ProviderTrait;
+use verbb\auth\models\Token;
+
+use League\OAuth2\Client\Provider\SomeProvider;
+
+class MyOAuthProvider extends SomeProvider
+{
+    use ProviderTrait;
+
+    public function getBaseApiUrl(?Token $token): ?string
+    {
+        return 'https://api.provider.com/';
+    }
+}
+```
+
+A plain `league/oauth2-client` provider without the trait can’t connect, so always return a class like this one.
+
+### Write the Source
+
+This OAuth example goes in `modules/sitemodule/MySourceProvider.php`. Create the referenced settings template, and change the API paths and response keys to match the platform’s API.
 
 ```php
 namespace modules\sitemodule;
@@ -20,8 +49,6 @@ use verbb\videopicker\models\Video;
 
 use DateTime;
 
-use League\OAuth2\Client\Provider\SomeProvider;
-
 class MySourceProvider extends OAuthSource
 {
     // Static Methods
@@ -34,7 +61,7 @@ class MySourceProvider extends OAuthSource
 
     public static function getOAuthProviderClass(): string
     {
-        return SomeProvider::class;
+        return MyOAuthProvider::class;
     }
 
 
@@ -203,7 +230,7 @@ Returns the provider name shown when choosing a source type. This is a static me
 
 **Returns:** `string`
 
-Returns the class name of the `league/oauth2-client` provider that handles the OAuth connection. This static method is required for classes extending `OAuthSource`.
+Returns the class name of the OAuth provider that handles the connection: a `league/oauth2-client` provider that uses `verbb\auth\base\ProviderTrait` and defines `getBaseApiUrl()`, like `MyOAuthProvider` above, or one of Auth’s `verbb\auth\providers` classes. This static method is required for classes extending `OAuthSource`.
 :::
 
 ::: reference
