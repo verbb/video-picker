@@ -60,15 +60,9 @@ class Vimeo extends OAuthSource
 
     public function getVideoEmbedOptions(Video $video): array
     {
-        $url = $video->url ?? '';
-        parse_str(parse_url($url, PHP_URL_QUERY) ?: '', $query);
-        $hash = $query['h'] ?? null;
+        $hash = $this->_privacyHash($video->url ?? '', (string)($video->id ?? ''));
 
-        if (!$hash && preg_match('~^/' . preg_quote($video->id ?? '', '~') . '/([a-zA-Z0-9]+)(?:/|$)~', parse_url($url, PHP_URL_PATH) ?: '', $matches)) {
-            $hash = $matches[1];
-        }
-
-        return is_string($hash) && preg_match('/^[a-zA-Z0-9]+$/', $hash) ? ['h' => $hash] : [];
+        return $hash ? ['h' => $hash] : [];
     }
 
     public function getVideoIdFromUrl(string $url): ?string
@@ -81,6 +75,28 @@ class Vimeo extends OAuthSource
         }
 
         return null;
+    }
+
+    public function getVideoByUrl(string $url): ?Video
+    {
+        $id = $this->getVideoIdFromUrl($url);
+        $hash = $id ? $this->_privacyHash($url, $id) : null;
+
+        if (!$hash) {
+            return parent::getVideoByUrl($url);
+        }
+
+        try {
+            // Only the owner can find an unlisted video by its ID alone. Other accounts
+            // need the privacy hash from the share link, so always send it when there is one.
+            return $this->getVideoById($id . ':' . $hash);
+        } catch (Throwable $e) {
+            $video = new Video();
+            $video->url = $url;
+            $video->addError('url', $e->getMessage());
+
+            return $video;
+        }
     }
 
     public function getVideoById(string $id): ?Video
@@ -301,6 +317,21 @@ class Vimeo extends OAuthSource
         }
 
         return rawurlencode($id);
+    }
+
+    /**
+     * An unlisted video's privacy hash, from a `?h=` player URL or a `vimeo.com/<id>/<hash>` share link.
+     */
+    private function _privacyHash(string $url, string $id): ?string
+    {
+        parse_str(parse_url($url, PHP_URL_QUERY) ?: '', $query);
+        $hash = $query['h'] ?? null;
+
+        if (!$hash && preg_match('~^/' . preg_quote($id, '~') . '/([a-zA-Z0-9]+)(?:/|$)~', parse_url($url, PHP_URL_PATH) ?: '', $matches)) {
+            $hash = $matches[1];
+        }
+
+        return is_string($hash) && preg_match('/^[a-zA-Z0-9]+$/', $hash) ? $hash : null;
     }
 
     private function _parseVideo(array $data): Video

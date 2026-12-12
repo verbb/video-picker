@@ -7,6 +7,7 @@
 
 ### Fixed
 - Fixed Vimeo custom URLs whose username starts with a number being read as a video ID, which saved the wrong video or failed with an “Unable to find the video” error.
+- Fixed unlisted Vimeo share links failing with “The requested video couldn’t be found.” for videos the connected Vimeo account doesn’t own.
 - Fixed Video Picker fields failing to save a video URL entered without `https://`, or with non-ASCII characters, even though the field’s preview found the video.
 - Fixed YouTube live stream URLs, watch URLs where `v` isn’t the first parameter, Privacy Enhanced (`youtube-nocookie.com`) embed URLs and Vimeo showcase URLs not resolving through their source.
 - Fixed videos entered with a URL other than the provider’s own, such as a YouTube `watch?v=` URL, being fetched again on every request and becoming unavailable when the provider request failed.
