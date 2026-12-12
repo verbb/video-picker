@@ -263,7 +263,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             $value = trim($value);
 
             // Only resolve against sources that allow this field (source Available Fields).
-            $video = filter_var($value, FILTER_VALIDATE_URL)
+            $video = $this->_isVideoUrl($value)
                 ? VideoPicker::$plugin->getVideos()->getVideoByUrl($value, false, $this)
                 : null;
 
@@ -592,5 +592,21 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         $video->embedDefaults = $this->getEmbedIntentDefaults();
 
         return $video;
+    }
+
+    /**
+     * The field's preview also looks up URLs typed without a scheme (`youtu.be/…`) or with non-ASCII
+     * characters, which `FILTER_VALIDATE_URL` rejects. Check a normalised copy so a URL that
+     * previewed can be saved. The lookup itself still gets the URL as typed, as the preview does.
+     */
+    private function _isVideoUrl(string $value): bool
+    {
+        if (preg_match('/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#:]|$)/i', $value)) {
+            $value = 'https://' . $value;
+        }
+
+        $value = preg_replace_callback('/[^\x00-\x7F]+/', fn(array $match) => rawurlencode($match[0]), $value) ?? $value;
+
+        return filter_var($value, FILTER_VALIDATE_URL) !== false;
     }
 }
