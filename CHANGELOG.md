@@ -19,6 +19,7 @@
 - Fixed pressing Escape in the video explorer or video preview also closing the slideout or Live Preview the field was in.
 - Fixed Video Picker fields querying YouTube and Vimeo connection tokens again for every video loaded on a page.
 - Fixed `craft.videoPicker.getVideoByUrl()` returning videos with no player after their source was deleted and replaced, or the wrong provider’s player after a source’s type was changed or its handle was reused.
+- Fixed turning a setting on or off on a source’s edit page not counting as an unsaved change, which let Connect and Disconnect discard it.
 - Fixed Video Picker fields staying editable when Craft shows them read-only, such as in revisions, where changes were silently discarded on save.
 - Fixed the Connect button on credentials sources showing “A server error occurred.” instead of the provider’s error when Dev Mode is off.
 - Fixed the Wistia search in Browse videos ignoring the search text and listing every media item.
