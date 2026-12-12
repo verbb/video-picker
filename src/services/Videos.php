@@ -109,6 +109,13 @@ class Videos extends Component
             $record = null;
         }
 
+        // Sources save snapshots under their own URL for a video, such as youtu.be for a
+        // watch URL. Other URLs for that video use the same row, under the same rules below.
+        $record ??= $this->_findAliasRecord(
+            $videoUrl,
+            $field instanceof VideoPickerField ? $allowedSources : VideoPicker::$plugin->getSources()->getAllEnabledSources(),
+        );
+
         if ($record) {
             if ($clearCache) {
                 // Explicit refresh: fetch first, then replace. Keep last-known-good if
@@ -669,6 +676,49 @@ class Videos extends Component
         }
 
         return $firstError;
+    }
+
+    /**
+     * The snapshot a source saved under its own URL for the video another URL identifies.
+     * The row's URL must belong to the same source, so a matching ID from another provider
+     * or Bunny library never matches, and IDs compare case-sensitively whatever the collation.
+     * The URL must also carry the same embed identity as the row, such as a Vimeo unlisted
+     * hash, so a URL without it never gets a snapshot that only the full URL would get.
+     */
+    private function _findAliasRecord(string $videoUrl, array $sources): ?VideoRecord
+    {
+        // Sources of the same provider parse the same ID, so query each ID only once.
+        $recordsById = [];
+
+        foreach ($sources as $source) {
+            $videoId = $source->getVideoIdFromUrl($videoUrl);
+
+            if (!$videoId) {
+                continue;
+            }
+
+            // A video's canonical URL can change, so prefer the newest row.
+            $recordsById[$videoId] ??= VideoRecord::find()
+                ->where(['videoId' => $videoId])
+                ->orderBy(['id' => SORT_DESC])
+                ->all();
+
+            $embedOptions = $source->getVideoEmbedOptions(new Video(['id' => $videoId, 'url' => $videoUrl]));
+
+            foreach ($recordsById[$videoId] as $record) {
+                if ((string)$record->videoId !== $videoId || !$source->getVideoIdFromUrl((string)$record->videoUrl)) {
+                    continue;
+                }
+
+                $snapshot = $this->_videoFromRecord($record);
+
+                if (!$snapshot->generic && $source->getVideoEmbedOptions($snapshot) === $embedOptions) {
+                    return $record;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function _videoFromRecord(VideoRecord $record): Video
