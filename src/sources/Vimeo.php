@@ -84,7 +84,7 @@ class Vimeo extends OAuthSource
 
     public function getVideoById(string $id): ?Video
     {
-        $data = $this->cachedRequest('GET', 'videos/' . $id, [
+        $data = $this->cachedVideoRequest('GET', 'videos/' . $id, [
             'query' => [
                 // Omit download/review_link/files — unused and sensitive when stored in Video::$raw.
                 'fields' => 'created_time,description,duration,height,link,name,pictures,privacy,stats,uri,user,width',

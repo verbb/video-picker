@@ -141,7 +141,7 @@ class Dailymotion extends CredentialsSource
 
     public function getVideoById(string $id): ?Video
     {
-        $data = $this->cachedRequest('GET', 'videos/' . $id, [
+        $data = $this->cachedVideoRequest('GET', 'videos/' . $id, [
             'query' => [
                 'fields' => self::API_FIELDS,
             ],

@@ -119,7 +119,7 @@ class BunnyStream extends CredentialsSource
 
     public function getVideoById(string $id): ?Video
     {
-        $response = $this->cachedRequest('GET', $this->_videoPath($id));
+        $response = $this->cachedVideoRequest('GET', $this->_videoPath($id));
 
         if (is_array($response) && !empty($response['guid'])) {
             return $this->_parseVideo($response);

@@ -119,7 +119,7 @@ class Mux extends CredentialsSource
     {
         // IDs from browse are playback IDs; pasted URLs may be playback or asset IDs.
         if ($this->_looksLikeAssetId($id)) {
-            $data = $this->cachedRequest('GET', 'video/v1/assets/' . $id);
+            $data = $this->cachedVideoRequest('GET', 'video/v1/assets/' . $id);
 
             if (is_array($data) && !empty($data['data'])) {
                 $playbackId = $this->_primaryPlaybackId($data['data']);
@@ -145,7 +145,7 @@ class Mux extends CredentialsSource
             }
         } catch (Throwable) {
             // Fall through to direct asset lookup for UUID-shaped playback-less IDs.
-            $data = $this->cachedRequest('GET', 'video/v1/assets/' . $id);
+            $data = $this->cachedVideoRequest('GET', 'video/v1/assets/' . $id);
 
             if (is_array($data) && !empty($data['data'])) {
                 $playbackId = $this->_primaryPlaybackId($data['data']);

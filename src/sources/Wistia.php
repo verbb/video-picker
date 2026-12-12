@@ -114,7 +114,7 @@ class Wistia extends CredentialsSource
 
     public function getVideoById(string $id): ?Video
     {
-        $data = $this->cachedRequest('GET', 'medias/' . $id . '.json');
+        $data = $this->cachedVideoRequest('GET', 'medias/' . $id . '.json');
 
         if (is_array($data) && !empty($data['hashed_id'])) {
             return $this->_parseVideo($data);

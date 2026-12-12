@@ -116,9 +116,10 @@ class CloudflareStream extends CredentialsSource
 
     public function getVideoById(string $id): ?Video
     {
-        $response = $this->cachedRequest('GET', $this->_streamPath($id));
+        $response = $this->cachedVideoRequest('GET', $this->_streamPath($id));
+        $data = $this->_unwrap($response);
 
-        if ($video = $this->_parseVideo($this->_unwrap($response))) {
+        if (is_array($data) && ($video = $this->_parseVideo($data))) {
             return $video;
         }
 

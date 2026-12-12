@@ -118,7 +118,7 @@ class SproutVideo extends CredentialsSource
     public function getVideoById(string $id): ?Video
     {
         $lookupId = $this->_apiVideoId($id);
-        $data = $this->cachedRequest('GET', 'videos/' . rawurlencode($lookupId));
+        $data = $this->cachedVideoRequest('GET', 'videos/' . rawurlencode($lookupId));
 
         if (is_array($data) && !empty($data['id'])) {
             return $this->_parseVideo($data);

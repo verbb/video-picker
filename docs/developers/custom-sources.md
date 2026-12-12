@@ -83,7 +83,7 @@ class MySourceProvider extends OAuthSource
 
     public function getVideoById(string $id): ?Video
     {
-        $data = $this->request('GET', 'videos/' . $id);
+        $data = $this->cachedVideoRequest('GET', 'videos/' . $id);
 
         if ($data) {
             return $this->_parseVideo($data);
@@ -252,6 +252,8 @@ Returns the video ID from a provider URL, or `null` when the URL doesn’t belon
 **Returns:** `verbb\videopicker\models\Video|null`
 
 Returns a [Video](docs:reference/video) for a provider video ID, or `null` when the provider can’t find it.
+
+Fetch the video with `$this->cachedVideoRequest()`, which caches the response like the built-in sources do and returns `null` when the provider answers with a 404, instead of throwing.
 :::
 
 ::: reference

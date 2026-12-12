@@ -71,7 +71,8 @@ abstract class Source extends SavableComponent implements SourceInterface
         VideoPicker::error($source->name . ': ' . $message);
 
         if ($throwError) {
-            throw new Exception($message);
+            // Keep the original exception so callers can still read the HTTP status.
+            throw new Exception($message, 0, $exception);
         }
     }
 
@@ -591,6 +592,27 @@ abstract class Source extends SavableComponent implements SourceInterface
     protected function fetchExplorerSections(): array
     {
         return [];
+    }
+
+    /**
+     * A {@see cachedRequest()} for a single video, where the provider’s 404 means the video
+     * doesn’t exist (or was deleted). Returns `null` for that, so `getVideoById()` can return
+     * `null` as documented. Any other failure still throws.
+     */
+    protected function cachedVideoRequest(string $method = 'GET', string $uri = '', array $options = []): mixed
+    {
+        try {
+            return $this->cachedRequest($method, $uri, $options);
+        } catch (Throwable $e) {
+            // Credentials requests rethrow through `apiError()`, so check the whole chain.
+            for ($error = $e; $error; $error = $error->getPrevious()) {
+                if ($error instanceof RequestException && $error->getResponse()?->getStatusCode() === 404) {
+                    return null;
+                }
+            }
+
+            throw $e;
+        }
     }
 
     protected function getConnectionCache(): ?string
