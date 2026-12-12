@@ -328,6 +328,10 @@ class Sources extends Component
                 // A new provider must establish its own connection, even when the
                 // source keeps the same identity and field assignments.
                 Auth::getInstance()->getTokens()->deleteTokenByOwnerReference('video-picker', $source->id);
+
+                // The new provider can't render the previous provider's snapshots, so leave them without a source
+                // until a current source resolves their URL.
+                VideoPicker::$plugin->getVideos()->renameSourceHandle($previousHandle, null);
             }
 
             if (!$isNewSource && $previousHandle !== $source->handle) {
@@ -434,6 +438,10 @@ class Sources extends Component
             }
 
             $source->clearLocalCache();
+
+            // A later source can reuse the handle for another provider, so leave the snapshots without a source until
+            // a current source resolves their URL.
+            VideoPicker::$plugin->getVideos()->renameSourceHandle($source->handle, null);
 
             Craft::$app->getDb()->createCommand()
                 ->delete('{{%video_picker_sources}}', ['id' => $source->id])

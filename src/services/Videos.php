@@ -171,6 +171,8 @@ class Videos extends Component
                         $compatible ?: $allowedSources,
                         $previous->sourceHandle,
                     );
+                } else {
+                    $this->_rebindTemplateSnapshot($previous, $allowedSources, $videoUrl);
                 }
 
                 return $this->_videosByUrl[$memoKey] = $previous;
@@ -188,6 +190,8 @@ class Videos extends Component
 
                 if ($field instanceof VideoPickerField) {
                     $video->sourceHandle = $this->_preferredSourceHandle($compatible, $video->sourceHandle);
+                } else {
+                    $this->_rebindTemplateSnapshot($video, $allowedSources, $videoUrl);
                 }
 
                 $fieldScopedPrivate = $field instanceof VideoPickerField && $video->private;
@@ -415,8 +419,11 @@ class Videos extends Component
         return null;
     }
 
-    /** Update source references without treating a rename as a metadata refresh. */
-    public function renameSourceHandle(string $previousHandle, string $handle): void
+    /**
+     * Update source references without treating a rename as a metadata refresh. A null handle leaves the snapshots
+     * without a source, for a source that has changed to another provider.
+     */
+    public function renameSourceHandle(string $previousHandle, ?string $handle): void
     {
         $query = VideoRecord::find()
             ->select(['id', 'data'])
@@ -1130,6 +1137,24 @@ class Videos extends Component
             $sources,
             static fn(SourceInterface $source) => (bool)$source->getVideoIdFromUrl($videoUrl),
         ));
+    }
+
+    /**
+     * Template lookups keep the handle of the source that saved a snapshot. Once that source is deleted, or no longer
+     * handles the URL, use a current source that does, as field lookups do. With none, the snapshot is unchanged.
+     */
+    private function _rebindTemplateSnapshot(Video $video, array $sources, string $videoUrl): void
+    {
+        // Look the source up here rather than through `Video::getSource()`, which keeps the first source it finds.
+        $source = $video->sourceHandle ? VideoPicker::$plugin->getSources()->getSourceByHandle($video->sourceHandle) : null;
+
+        if ($source?->getVideoIdFromUrl($videoUrl)) {
+            return;
+        }
+
+        if ($compatible = $this->_compatibleSourcesForUrl($sources, $videoUrl)) {
+            $video->sourceHandle = $compatible[0]->handle;
+        }
     }
 
     /**
