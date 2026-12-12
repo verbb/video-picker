@@ -7,7 +7,6 @@ use verbb\videopicker\records\Video as VideoRecord;
 use verbb\videopicker\utilities\VideosUtility;
 
 use Craft;
-use craft\helpers\Db;
 use craft\web\Controller;
 
 use yii\web\Response;
@@ -71,10 +70,12 @@ class PluginController extends Controller
     {
         $videoUrl = $this->request->getRequiredBodyParam('videoUrl');
 
-        if ($videoUrl) {
-            Db::delete('{{%video_picker_videos}}', ['videoUrl' => $videoUrl]);
-
-            Craft::$app->getSession()->setNotice(Craft::t('video-picker', 'Video cache cleared.'));
+        if ($videoUrl && is_string($videoUrl)) {
+            if (VideoPicker::$plugin->getVideos()->clearVideoCache($videoUrl)) {
+                Craft::$app->getSession()->setNotice(Craft::t('video-picker', 'Video cache cleared.'));
+            } else {
+                Craft::$app->getSession()->setNotice(Craft::t('video-picker', 'No cached data was found for that video URL.'));
+            }
         }
 
         return $this->redirectToPostedUrl();
@@ -83,6 +84,7 @@ class PluginController extends Controller
     public function actionClearSourceCache(): Response
     {
         $this->requirePostRequest();
+
         $sourceId = $this->request->getRequiredBodyParam('sourceId');
 
         $source = VideoPicker::$plugin->getSources()->getSourceById((int)$sourceId);

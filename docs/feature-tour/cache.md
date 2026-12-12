@@ -16,7 +16,7 @@ Use **Refresh** on the field after changing a selected video's title or thumbnai
 
 ## Embed Helpers
 
-Generic URL embeds have a separate cache. After changing the remote page or fixing a rejected URL, allow its cached result to expire or clear Craft's application cache before checking again. Failed discovery is cached briefly to avoid repeated requests for the same unavailable URL.
+Generic URL embeds have a separate cache. After changing the remote page or fixing a rejected URL, clear the URL from **Utilities → Video Picker**, or allow its cached result to expire, before checking again. Failed discovery is cached briefly to avoid repeated requests for the same unavailable URL.
 
 ## Database vs File Cache
 

@@ -14,6 +14,8 @@
 - Fixed Video Picker fields querying YouTube and Vimeo connection tokens again for every video loaded on a page.
 - Fixed the first click on a video’s preview controls being ignored after typing or pasting a URL into a Video Picker field.
 - Fixed private videos in Video Picker fields retrying the provider on every request while it was failing, instead of waiting 15 minutes like other videos.
+- Fixed clearing a video in **Utilities → Video Picker** keeping its old title and thumbnail when they had recently changed at the provider.
+- Fixed clearing a video in **Utilities → Video Picker** doing nothing when its URL differed from the saved one, such as a YouTube watch URL. The utility now also says when nothing was cached for a URL.
 
 ## 2.2.1 - 2026-11-29
 

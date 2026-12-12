@@ -329,6 +329,71 @@ class Videos extends Component
         }
     }
 
+    /**
+     * Clear what's cached for a video URL, as the Video Cache utility does, and return whether
+     * anything was. Sources save snapshots under their own URL for a video, such as youtu.be
+     * for a watch URL, so other URLs a source recognises clear that source's snapshot too.
+     */
+    public function clearVideoCache(string $videoUrl): bool
+    {
+        $videoUrl = trim($videoUrl);
+
+        if ($videoUrl === '') {
+            return false;
+        }
+
+        // URLs compare case-sensitively too, as video IDs in them do.
+        $recordIds = array_keys(array_filter(
+            VideoRecord::find()->select(['videoUrl', 'id'])->where(['videoUrl' => $videoUrl])->indexBy('id')->column(),
+            static fn($url) => $url === $videoUrl,
+        ));
+
+        foreach (VideoPicker::$plugin->getSources()->getAllEnabledSources() as $source) {
+            $videoId = $source->getVideoIdFromUrl($videoUrl);
+
+            if (!$videoId) {
+                continue;
+            }
+
+            // Like Refresh, drop cached provider responses, or the next read re-saves the old metadata.
+            $source->clearLocalCache();
+
+            // The row's URL must belong to this source, so a matching ID from another provider never
+            // matches, and IDs compare case-sensitively whatever the collation. The URL can parse to
+            // less than the ID, as Sprout saves a video with a token under a URL without it.
+            foreach (VideoRecord::find()->where(['videoId' => $videoId])->all() as $record) {
+                if ((string)$record->videoId === $videoId && $source->getVideoIdFromUrl((string)$record->videoUrl)) {
+                    $recordIds[] = $record->id;
+                }
+            }
+        }
+
+        // Generic embeds also cache their discovery data by URL. Refresh bypasses it the same way.
+        $cache = Craft::$app->getCache();
+        $embedCacheKey = $this->_embedCacheKey($videoUrl, VideoPicker::$plugin->getSettings());
+        $embedData = $cache->get($embedCacheKey);
+        $cleared = $recordIds !== [] || $embedData !== false;
+        $cache->delete($embedCacheKey);
+
+        if ($recordIds) {
+            VideoRecord::deleteAll(['id' => array_unique($recordIds)]);
+        }
+
+        $this->_videosByUrl = [];
+
+        // A URL no source recognises, such as a short link, can land on a source's video.
+        // Reads follow it through the cached discovery data, so clearing follows it too.
+        if (is_array($embedData) && !isset($embedData['error']) && $this->_isUnhandledUrl($videoUrl)) {
+            $sourceUrl = $this->_embedSourceUrl($embedData, $this->_playableEmbedAttributes($embedData));
+
+            if ($sourceUrl !== null) {
+                $cleared = $this->clearVideoCache($sourceUrl) || $cleared;
+            }
+        }
+
+        return $cleared;
+    }
+
     public function getEmbedUrl(string $url, array $params = []): ?string
     {
         $html = $this->getEmbedHtml($url, $params);
@@ -906,15 +971,8 @@ class Videos extends Component
         $embedAttributes = isset($data['error']) ? null : $this->_playableEmbedAttributes($data);
 
         // Short links, aliases and redirects that land on a provider with an enabled
-        // source must go through that source and its field restrictions instead. Prefer
-        // the final page URL, then the provider's player.
-        foreach ($embedAttributes ? [$data['url'] ?? null, $embedAttributes['src']] : [] as $candidate) {
-            if (is_string($candidate) && !$this->_isUnhandledUrl($candidate)) {
-                $sourceUrl = $candidate;
-
-                break;
-            }
-        }
+        // source must go through that source and its field restrictions instead.
+        $sourceUrl = $this->_embedSourceUrl($data, $embedAttributes);
 
         if (!$embedAttributes || $sourceUrl !== null) {
             $video = new Video(['url' => $videoUrl]);
@@ -950,6 +1008,21 @@ class Videos extends Component
                 'embedAttributes' => $embedAttributes,
             ]),
         ]);
+    }
+
+    /**
+     * The URL an enabled source handles for discovered embed data, preferring the final page
+     * URL, then the provider's player.
+     */
+    private function _embedSourceUrl(array $data, ?array $embedAttributes): ?string
+    {
+        foreach ($embedAttributes ? [$data['url'] ?? null, $embedAttributes['src']] : [] as $candidate) {
+            if (is_string($candidate) && !$this->_isUnhandledUrl($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /** Stored iframe attributes, re-checked so an edited snapshot can't inject markup. */
