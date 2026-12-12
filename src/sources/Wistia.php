@@ -225,9 +225,20 @@ class Wistia extends CredentialsSource
 
     protected function fetchVideosSearch(array $params = []): array
     {
-        $params['search'] = ArrayHelper::remove($params, 'q');
+        $search = trim((string)ArrayHelper::remove($params, 'q'));
+        $result = $this->_performVideosRequest('medias.json', $params);
 
-        return $this->_performVideosRequest('medias.json', $params);
+        if ($search === '') {
+            return $result;
+        }
+
+        // The v1 medias list has no keyword search, and `name` only matches exactly, so filter the current page by title.
+        $result['videos'] = array_values(array_filter(
+            $result['videos'],
+            fn(Video $video) => mb_stripos((string)$video->title, $search) !== false,
+        ));
+
+        return $result;
     }
 
     protected function pingCredentials(): void

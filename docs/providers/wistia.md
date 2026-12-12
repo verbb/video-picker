@@ -14,6 +14,6 @@ Follow these steps to configure Wistia for Video Picker.
 
 ### Explorer and URLs
 
-After connecting, open a Video Picker field and browse **All Medias** or a project, or search for a known video. Select a result, save the entry and check its player.
+After connecting, open a Video Picker field and browse **All Medias** or a project, or search for a known video. Search filters titles on the current page, so browse to the relevant project or page if a known video is missing. Select a result, save the entry and check its player.
 
 You can paste URLs from `*.wistia.com/medias/…` or `fast.wistia.net/embed/iframe/…`. The preview uses the project's name for the owner, falling back to the account name, and displays descriptions as plain text.
