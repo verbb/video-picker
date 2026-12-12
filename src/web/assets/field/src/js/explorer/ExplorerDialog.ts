@@ -1010,6 +1010,7 @@ export class ExplorerDialog {
                     sourceName: this.currentSource?.name,
                     collectionName: this.currentCollection?.name,
                     query: this.searching ? this.query : '',
+                    hasMore: Boolean(this.nextPage),
                     onClearSearch: () => this.clearSearch(),
                 }),
             );

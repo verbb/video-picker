@@ -263,6 +263,8 @@ export type VideoGridEmptyState = {
     collectionName?: string;
     /** The search that returned nothing. Leave blank when browsing a collection. */
     query?: string;
+    /** The provider has more pages. The page is empty only after filtering, so the text mustn't sound final. */
+    hasMore?: boolean;
     onClearSearch?: () => void;
 };
 
@@ -277,7 +279,9 @@ const createEmptyState = (empty: VideoGridEmptyState): HTMLElement => {
     if (query) {
         panel.setAttribute('heading', Craft.t('video-picker', 'No matching videos'));
         panel.setAttribute('icon', 'magnifying-glass');
-        panel.append(Craft.t('video-picker', 'Nothing on {source} matches “{query}”. Try other words, or clear the search to browse.', { source, query }));
+        panel.append(empty.hasMore
+            ? Craft.t('video-picker', 'None of the videos loaded so far match “{query}”. Load more to keep looking.', { query })
+            : Craft.t('video-picker', 'Nothing on {source} matches “{query}”. Try other words, or clear the search to browse.', { source, query }));
 
         if (empty.onClearSearch) {
             const clear = document.createElement('pk-button');
@@ -293,7 +297,9 @@ const createEmptyState = (empty: VideoGridEmptyState): HTMLElement => {
 
     // Field settings such as Public Videos Only can hide everything in a collection, so the text doesn't claim it's empty.
     panel.setAttribute('heading', Craft.t('video-picker', 'No videos here yet'));
-    panel.append(empty.collectionName
+    panel.append(empty.hasMore
+        ? Craft.t('video-picker', 'None of the videos loaded so far can be used in this field. Load more to keep looking.')
+        : empty.collectionName
         ? Craft.t('video-picker', '{collection} on {source} has no videos this field can use.', { collection: empty.collectionName, source })
         : Craft.t('video-picker', '{source} has no videos this field can use.', { source }));
 

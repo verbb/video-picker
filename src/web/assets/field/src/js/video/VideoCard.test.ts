@@ -56,3 +56,17 @@ it('names only the source when there is no collection', () => {
 
     expect(panel.children).toEqual(['Vimeo has no videos this field can use.']);
 });
+
+it('does not sound final while the provider has more pages', () => {
+    setup();
+    const browse = createVideoGrid([], null, handlers, { sourceName: 'YouTube', collectionName: 'Uploads', hasMore: true }) as unknown as FakeElement;
+
+    expect(browse.attributes.heading).toBe('No videos here yet');
+    expect(browse.children).toEqual(['None of the videos loaded so far can be used in this field. Load more to keep looking.']);
+
+    const search = createVideoGrid([], null, handlers, { sourceName: 'Dailymotion', query: 'Launch', hasMore: true, onClearSearch: vi.fn() }) as unknown as FakeElement;
+
+    expect(search.attributes.heading).toBe('No matching videos');
+    expect(search.children[0]).toBe('None of the videos loaded so far match “Launch”. Load more to keep looking.');
+    expect((search.children[1] as FakeElement).tagName).toBe('pk-button');
+});

@@ -113,6 +113,8 @@ return [
   'No matching videos' => 'No matching videos',
   'Not Connected' => 'Not Connected',
   'No videos here yet' => 'No videos here yet',
+  'None of the videos loaded so far can be used in this field. Load more to keep looking.' => 'None of the videos loaded so far can be used in this field. Load more to keep looking.',
+  'None of the videos loaded so far match “{query}”. Load more to keep looking.' => 'None of the videos loaded so far match “{query}”. Load more to keep looking.',
   'Nothing on {source} matches “{query}”. Try other words, or clear the search to browse.' => 'Nothing on {source} matches “{query}”. Try other words, or clear the search to browse.',
   'Oldest first' => 'Oldest first',
   'Open on {provider}' => 'Open on {provider}',
