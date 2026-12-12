@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed videos entered with a URL other than the provider’s own, such as a YouTube `watch?v=` URL, being fetched again on every request and becoming unavailable when the provider request failed.
+- Fixed Dailymotion sources disconnecting when their Channel Username was changed, which left saved Dailymotion videos unavailable until the source was connected again.
 
 ## 2.2.1 - 2026-11-29
 

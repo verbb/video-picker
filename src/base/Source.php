@@ -565,6 +565,25 @@ abstract class Source extends SavableComponent implements SourceInterface
         $this->_deleteLegacyConnectionCache();
     }
 
+    /**
+     * Carry the connection status over from the source as stored before a save. Ordinary
+     * settings, such as Dailymotion's Channel Username, don't change what a connection check
+     * verifies, so only a change to the credentials or provider drops the status.
+     */
+    public function keepConnectionCache(self $previousSource): void
+    {
+        if ($previousSource->_connectionCacheGeneration() !== $this->_connectionCacheGeneration()) {
+            $this->clearConnectionCache();
+
+            return;
+        }
+
+        // Read through the previous settings, so a status saved by an earlier version under
+        // the account fingerprint still counts, then store it under the connection fingerprint.
+        $this->_setConnectionCache($previousSource->_getConnectionCache());
+        $this->_persistSourceCache();
+    }
+
 
     // Protected Methods
     // =========================================================================
@@ -620,6 +639,35 @@ abstract class Source extends SavableComponent implements SourceInterface
         }
 
         $identity = [get_class($this), $settings];
+
+        if (method_exists($this, 'getToken') && ($token = $this->getToken())) {
+            $identity[] = [$token->id, $token->resourceOwnerId];
+        }
+
+        return hash('sha256', Json::encode($identity));
+    }
+
+    /**
+     * Fingerprint of what a connection check verifies, the credentials and any token, without
+     * ordinary settings such as Dailymotion's Channel Username. Request and explorer caches
+     * keep the account fingerprint, as those settings change what the provider returns.
+     */
+    private function _connectionCacheGeneration(): string
+    {
+        if (!$this instanceof CredentialSourceInterface) {
+            return $this->_accountCacheGeneration();
+        }
+
+        $credentials = [];
+
+        // Unclassified providers list every setting as a credential. Available Fields never
+        // affected the connection, so it stays out as it does for the account fingerprint.
+        foreach (array_diff($this->getCredentialAttributes(), ['fields']) as $attribute) {
+            $value = $this->$attribute ?? null;
+            $credentials[$attribute] = is_string($value) ? App::parseEnv($value) : $value;
+        }
+
+        $identity = [get_class($this), $credentials];
 
         if (method_exists($this, 'getToken') && ($token = $this->getToken())) {
             $identity[] = [$token->id, $token->resourceOwnerId];
@@ -713,8 +761,11 @@ abstract class Source extends SavableComponent implements SourceInterface
     {
         $this->_normalizeSourceCache();
         $connection = $this->cache['connection'] ?? null;
+        $identity = $this->cache['connectionIdentity'] ?? null;
 
-        return is_string($connection) && ($this->cache['connectionIdentity'] ?? null) === $this->_accountCacheGeneration()
+        // Statuses saved before the connection fingerprint existed used the account one, which
+        // also covers the credentials, so they still count until any setting changes.
+        return is_string($connection) && in_array($identity, [$this->_connectionCacheGeneration(), $this->_accountCacheGeneration()], true)
             ? $connection
             : null;
     }
@@ -723,7 +774,7 @@ abstract class Source extends SavableComponent implements SourceInterface
     {
         $this->_normalizeSourceCache();
         $this->cache['connection'] = $status;
-        $this->cache['connectionIdentity'] = $this->_accountCacheGeneration();
+        $this->cache['connectionIdentity'] = $this->_connectionCacheGeneration();
     }
 
     private function _persistSourceCache(): void

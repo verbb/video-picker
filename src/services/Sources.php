@@ -95,6 +95,7 @@ class Sources extends Component
             $config['errorMessage'] = $e->getMessage();
             $config['expectedType'] = $config['type'];
             unset($config['type']);
+
             return new sourceTypes\MissingSource($config);
         }
     }
@@ -242,6 +243,7 @@ class Sources extends Component
 
         if ($runValidation && !$source->validate()) {
             Craft::info('Source not saved due to validation error.', __METHOD__);
+
             return false;
         }
 
@@ -254,6 +256,9 @@ class Sources extends Component
             $sourceRecord,
             $settingsForPersistence ?? $source->settings,
         );
+
+        // The stored source as it was, so its connection status can carry over below.
+        $previousSource = $isNewSource ? null : $this->createSource($sourceRecord->getAttributes());
         $previousHandle = $sourceRecord->handle;
         $previousType = $sourceRecord->type;
         $previousSettings = $sourceRecord->settings;
@@ -300,6 +305,7 @@ class Sources extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+
             throw $e;
         }
 
@@ -319,8 +325,10 @@ class Sources extends Component
             unset($prevComparable['fields'], $newComparable['fields']);
 
             if ($previousType !== get_class($source) || $prevComparable != $newComparable) {
+                // A source built from the edit form has no cache of its own, so the connection
+                // status comes from the stored source. It's dropped when the credentials changed.
+                $source->keepConnectionCache($previousSource);
                 $source->clearExplorerCache();
-                $source->clearConnectionCache();
             }
         }
 
@@ -392,6 +400,7 @@ class Sources extends Component
             if ($source::supportsConnection()) {
                 Auth::getInstance()->getTokens()->deleteTokenByOwnerReference('video-picker', $source->id);
             }
+
             $source->clearLocalCache();
 
             Craft::$app->getDb()->createCommand()
@@ -401,6 +410,7 @@ class Sources extends Component
             $transaction->commit();
         } catch (\Throwable $e) {
             $transaction->rollBack();
+
             throw $e;
         }
 
