@@ -33,7 +33,7 @@
 
     {% set sources = [] %}
     {% for source in craft.videoPicker.getAllSources() %}
-        {% set sources = [{ value: source.id, label: source.name | e }] | merge(sources) %}
+        {% set sources = [{ value: source.id, label: source.name }] | merge(sources) %}
     {% endfor %}
 
     <div class="flex">
