@@ -29,6 +29,7 @@
 - Fixed some field and video explorer text, including play counts, the Private badge, durations and screen-reader announcements, not being translated in the control panel.
 - Fixed embedded players failing to load when Craft’s `translationDebugOutput` setting is enabled.
 - Fixed Wistia images and documents appearing in the video explorer and being accepted as videos.
+- Fixed Cloudflare Stream sources using a Stream-only API token making a failing account request and logging an API error every time videos were browsed or looked up.
 
 ## 2.2.1 - 2026-11-29
 
