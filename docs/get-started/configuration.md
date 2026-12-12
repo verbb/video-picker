@@ -119,7 +119,9 @@ Image-extraction configuration merged with the plugin's minimum image dimensions
 
 **Type:** `array` · **Default:** `[]`
 
-HTTP request headers for embed helpers. Authorization and cookie headers are removed when a redirect changes origin. **Config file only.**
+HTTP request headers for embed helpers, such as a user agent or preferred language. Every generic embed request includes them, whichever host the URL is on. Authorization and cookie headers are removed when a redirect changes origin, but other headers are kept. **Config file only.**
+
+Don't put an API key or other secret here unless `embedAllowedDomains` is set and every host on that list should receive it. With no allowed domains, the headers go to any public host an editor pastes a URL for.
 :::
 
 
