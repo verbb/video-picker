@@ -6,6 +6,7 @@
 - The GraphQL scalar type for `thumbnails` is now named `VideoPickerArrayType`, so add it to any code-generator scalar mappings.
 
 ### Fixed
+- Fixed YouTube live stream URLs, watch URLs where `v` isn’t the first parameter, Privacy Enhanced (`youtube-nocookie.com`) embed URLs and Vimeo showcase URLs not resolving through their source.
 - Fixed videos entered with a URL other than the provider’s own, such as a YouTube `watch?v=` URL, being fetched again on every request and becoming unavailable when the provider request failed.
 - Fixed Dailymotion sources disconnecting when their Channel Username was changed, which left saved Dailymotion videos unavailable until the source was connected again.
 - Fixed GraphQL `thumbnails` on Video Picker fields returning a JSON string when Vizy is installed, and an error when Craft’s `lazyGqlTypes` setting is enabled.

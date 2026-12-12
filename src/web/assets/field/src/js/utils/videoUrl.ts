@@ -4,10 +4,10 @@
  */
 
 const YOUTUBE_ID =
-    /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/|.+\?v=)|youtu\.be\/)([\w-]{11})/i;
+    /(?:https?:\/\/)?(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*?&)?v=|embed\/|v\/|shorts\/|live\/|.+\?v=)|youtu\.be\/)([\w-]{11})/i;
 
 const VIMEO_ID =
-    /(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|video\/|)(\d+)/i;
+    /(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|showcase\/[\w-]+\/video\/|video\/|)(\d+)/i;
 
 const DAILYMOTION_ID =
     /(?:https?:\/\/)?(?:www\.)?(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/i;

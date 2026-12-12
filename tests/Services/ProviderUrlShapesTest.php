@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+use verbb\videopicker\VideoPicker;
+use verbb\videopicker\records\Video as VideoRecord;
+use verbb\videopicker\sources\Vimeo;
+use verbb\videopicker\sources\YouTube;
+
+class UrlShapesYouTube extends YouTube
+{
+    public function isConfigured(): bool { return true; }
+    public function isConnected(): bool { return true; }
+
+    public function request(string $method = 'GET', string $uri = '', array $options = [])
+    {
+        return ['items' => [[
+            'id' => $options['query']['id'] ?? '',
+            'snippet' => ['title' => 'Live stream archive', 'publishedAt' => '2026-09-16T00:00:00Z'],
+            'contentDetails' => ['duration' => 'PT3M33S'],
+            'status' => ['privacyStatus' => 'public'],
+        ]]];
+    }
+}
+
+class UrlShapesVimeo extends Vimeo
+{
+    public function isConfigured(): bool { return true; }
+    public function isConnected(): bool { return true; }
+
+    public function request(string $method = 'GET', string $uri = '', array $options = [])
+    {
+        return ['uri' => '/videos/' . basename($uri), 'link' => 'https://vimeo.com/' . basename($uri), 'name' => 'Showcase video'];
+    }
+}
+
+it('reads the video ID from YouTube URLs', function(string $url, ?string $expected) {
+    expect((new YouTube())->getVideoIdFromUrl($url))->toBe($expected);
+})->with([
+    'watch' => ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'watch with a playlist' => ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123', 'dQw4w9WgXcQ'],
+    'short link' => ['https://youtu.be/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'shorts' => ['https://www.youtube.com/shorts/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'mobile' => ['https://m.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'embed' => ['https://www.youtube.com/embed/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'live stream' => ['https://www.youtube.com/live/dQw4w9WgXcQ?si=abc', 'dQw4w9WgXcQ'],
+    'watch from an embed' => ['https://www.youtube.com/watch?time_continue=12&v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'shared watch' => ['https://www.youtube.com/watch?feature=shared&v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'desktop watch' => ['https://www.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'privacy enhanced embed' => ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?wmode=transparent', 'dQw4w9WgXcQ'],
+    'channel' => ['https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw', null],
+    'watch without a video' => ['https://www.youtube.com/watch?feature=shared', null],
+]);
+
+it('reads the video ID from Vimeo URLs', function(string $url, ?string $expected) {
+    expect((new Vimeo())->getVideoIdFromUrl($url))->toBe($expected);
+})->with([
+    'video' => ['https://vimeo.com/123456789', '123456789'],
+    'album' => ['https://vimeo.com/album/1234567/video/123456789', '123456789'],
+    'player' => ['https://player.vimeo.com/video/123456789', '123456789'],
+    'showcase' => ['https://vimeo.com/showcase/1234567/video/123456789', '123456789'],
+    'showcase with a custom URL' => ['https://vimeo.com/showcase/product-tour/video/123456789', '123456789'],
+    'showcase without a video' => ['https://vimeo.com/showcase/1234567', null],
+]);
+
+it('resolves live stream and showcase URLs through their source', function(string $sourceClass, string $url, string $id) {
+    $sources = VideoPicker::$plugin->getSources();
+    $suffix = bin2hex(random_bytes(4));
+    $source = new $sourceClass(['name' => 'URL shapes ' . $suffix, 'handle' => 'urlShapes' . $suffix, 'enabled' => true, 'clientId' => 'fixture', 'clientSecret' => 'fixture']);
+
+    try {
+        expect($sources->saveSource($source))->toBeTrue();
+        $video = VideoPicker::$plugin->getVideos()->getVideoByUrl($url);
+
+        expect($video)->not->toBeNull()
+            ->and($video->hasErrors())->toBeFalse()
+            ->and((string)$video->id)->toBe($id)
+            ->and($video->sourceHandle)->toBe($source->handle);
+    } finally {
+        if ($source->id) {
+            $sources->deleteSource($source);
+        }
+
+        VideoRecord::deleteAll(['videoId' => $id]);
+    }
+})->with([
+    'YouTube live stream' => [UrlShapesYouTube::class, 'https://www.youtube.com/live/aBcDeFgHiJk?si=abc', 'aBcDeFgHiJk'],
+    'Vimeo showcase' => [UrlShapesVimeo::class, 'https://vimeo.com/showcase/1234567/video/987654321', '987654321'],
+]);

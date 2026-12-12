@@ -5,7 +5,11 @@ import { isResolvableVideoUrl } from './videoUrl.js';
 describe('isResolvableVideoUrl', () => {
     it.each([
         'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'https://www.youtube.com/live/dQw4w9WgXcQ?si=abc',
+        'https://www.youtube.com/watch?time_continue=12&v=dQw4w9WgXcQ',
+        'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
         'https://vimeo.com/123456789',
+        'https://vimeo.com/showcase/1234567/video/123456789',
         'https://dai.ly/x8abc12',
         'https://player.mux.com/abc123',
         'https://fast.wistia.net/embed/iframe/abc123',
