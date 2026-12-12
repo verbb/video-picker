@@ -433,6 +433,8 @@ class Dailymotion extends CredentialsSource
         $video->title = $data['title'] ?? null;
         $video->url = $data['video_url'] ?? ('https://www.dailymotion.com/video/' . $video->id);
         $video->duration = $this->_parseDuration($data);
+        $video->width = isset($data['source']['width']) ? (int)$data['source']['width'] : null;
+        $video->height = isset($data['source']['height']) ? (int)$data['source']['height'] : null;
         $video->private = ($data['visibility'] ?? 'public') !== 'public';
 
         $thumbnail = $data['thumbnail']['h720_url']
@@ -440,10 +442,11 @@ class Dailymotion extends CredentialsSource
             ?? null;
 
         if ($thumbnail) {
+            // `source.width`/`height` are the video's size, not the thumbnail's, which the API doesn't report.
             $video->thumbnails[] = [
                 'url' => $thumbnail,
-                'width' => isset($data['source']['width']) ? (int)$data['source']['width'] : null,
-                'height' => isset($data['source']['height']) ? (int)$data['source']['height'] : null,
+                'width' => null,
+                'height' => null,
             ];
         }
 
