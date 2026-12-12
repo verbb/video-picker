@@ -21,7 +21,7 @@ function fixture() {
         urlInput: { value: 'https://vimeo.com/1' },
         valueInput: { value: 'https://vimeo.com/1', dispatchEvent: vi.fn() },
         currentVideo: null, videoError: null, loadingVideo: false,
-        enableExplorer: true, explorerOpen: false, requestVersion: 0,
+        enableExplorer: true, allowLookup: true, explorerOpen: false, requestVersion: 0,
         syncPreview: vi.fn(), debouncedFetchVideo: { cancel: vi.fn() },
     });
     return { input, requests };
@@ -155,6 +155,17 @@ it.each([
     expect(input.valueInput.value).toBe('');
     expect(input.currentVideo).toBeNull();
     expect(input.valueInput.dispatchEvent).toHaveBeenCalled();
+});
+
+it('sends no lookup request when the user cannot explore videos', () => {
+    const { input } = fixture();
+    input.allowLookup = false;
+    input.setPostedUrl('https://vimeo.com/2');
+    input.commitVideoFetch();
+    input.fetchVideo(true);
+    expect(Craft.sendActionRequest).not.toHaveBeenCalled();
+    expect(input.valueInput.value).toBe('https://vimeo.com/2');
+    expect(input.videoError).toBeNull();
 });
 
 // Just enough of an element for the field to build its controls outside a browser.

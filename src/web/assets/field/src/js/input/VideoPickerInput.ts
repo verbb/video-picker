@@ -26,6 +26,8 @@ export interface VideoPickerSettings {
     showProviderIcon?: boolean;
     allowUrlInput?: boolean;
     allowSearch?: boolean;
+    /** False when the user lacks Explore videos, which every lookup request needs. */
+    allowLookup?: boolean;
     /** Empty URL control hint; falls back to “Enter a video URL” when unset. */
     placeholder?: string | null;
     sourceCount?: number;
@@ -61,6 +63,7 @@ export class VideoPickerInput {
     private showProviderIcon = false;
     private allowUrlInput = true;
     private allowSearch = true;
+    private allowLookup = true;
     /** Craft rendered the field read-only (`getStaticHtml()`), so the value can't be posted. */
     private readOnly = false;
     private currentVideo: VideoData | null = null;
@@ -94,6 +97,7 @@ export class VideoPickerInput {
         this.showProviderIcon = Boolean(this.settings.showProviderIcon);
         this.allowUrlInput = this.settings.allowUrlInput !== false;
         this.allowSearch = this.settings.allowSearch !== false;
+        this.allowLookup = this.settings.allowLookup !== false;
         this.currentVideo = this.settings.value ?? null;
         this.videoUrl = this.currentVideo?.url ?? null;
 
@@ -572,7 +576,12 @@ export class VideoPickerInput {
 
         // Refresh and Remove are editing actions, so a read-only field only offers Open.
         if (!this.readOnly) {
-            buttons.append(refresh, this.createRemoveButton());
+            // Refresh looks the video up again, which needs Explore videos.
+            if (this.allowLookup) {
+                buttons.append(refresh);
+            }
+
+            buttons.append(this.createRemoveButton());
         }
 
         meta.append(titleRow, details);
@@ -702,7 +711,8 @@ export class VideoPickerInput {
     }
 
     private fetchVideo(refresh = false): void {
-        if (!this.hasSources()) {
+        // Without Explore videos the request is refused. A pasted URL still resolves on save.
+        if (!this.hasSources() || !this.allowLookup) {
             return;
         }
 

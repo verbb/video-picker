@@ -11,7 +11,7 @@ Video Picker's permissions separate the editors who choose videos in a field fro
 | Sources | Open **Sources** to create, edit, reorder and delete [sources](docs:feature-tour/sources), and change their non-credential settings, such as **Available Fields**. |
 | Manage source credentials and connections | Enter and change a source's API keys and other credentials, change its provider, connect or disconnect its account, and check its connection. |
 
-**Explore videos** is for editors and works inside the field wherever they edit content, so it doesn't need **Access Video Picker**. **Sources** opens a screen in the plugin's section, so it needs **Access Video Picker** too.
+**Explore videos** is for editors and works inside the field wherever they edit content, so it doesn't need **Access Video Picker**. Without it, the field doesn't offer **Browse videos…** or preview a pasted URL, but the URL is still looked up when the entry is saved. **Sources** opens a screen in the plugin's section, so it needs **Access Video Picker** too.
 
 **Manage source credentials and connections** is nested under **Sources** and only applies to the source screens. Without it, someone with **Sources** sees credentials redacted and can't add or change them, switch a source to a different provider, or add or change environment variable and alias references in a source's settings. They can still enable or disable a source, choose its **Available Fields** and delete it.
 

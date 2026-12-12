@@ -194,6 +194,10 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         $sourceCount = count($fieldSources);
         $hasGlobalSources = count(VideoPicker::$plugin->getSources()->getAllEnabledSources()) > 0;
 
+        // Browse and live URL lookups are requests that need Explore videos, so don't offer them
+        // to users who can't make them. A pasted URL still resolves when the element is saved.
+        $canExplore = Craft::$app->getUser()->checkPermission('videoPicker-explore');
+
         // Distinguish no plugin sources / Available Fields / not connected yet.
         if (!$hasGlobalSources) {
             $sourceWarning = Craft::t('video-picker', 'Provide at least one enabled [source]({link}) to browse videos and fetch video data.', [
@@ -219,11 +223,12 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             'elementId' => $element?->id,
             'siteId' => $element?->siteId,
             'value' => $value,
-            'showExplorer' => $this->showExplorer,
+            'showExplorer' => $this->showExplorer && $canExplore,
             'showPreview' => $this->showPreview,
             'showProviderIcon' => $this->showProviderIcon,
             'allowUrlInput' => $this->allowUrlInput,
             'allowSearch' => $this->allowSearch,
+            'allowLookup' => $canExplore,
             'placeholder' => $this->placeholder,
             'sourceCount' => $sourceCount,
             'sourceWarning' => $sourceWarning ? Markdown::processParagraph($sourceWarning) : '',

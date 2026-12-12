@@ -34,6 +34,7 @@
 - Fixed looking up a single Sprout Video or Bunny Stream video fetching every folder or collection in the account, and failing when one of those requests failed.
 - Fixed source names with apostrophes, ampersands or quotes showing HTML entities in the Video Picker utility’s Source Cache dropdown.
 - Fixed users who can manage sources but not their credentials getting no reason when a source save was refused, and being told credentials were configured when they weren’t.
+- Fixed Video Picker fields offering Browse videos and URL lookups to users without the Explore videos permission, which always failed with a “not authorized” error.
 
 ## 2.2.1 - 2026-11-29
 
