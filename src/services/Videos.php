@@ -29,8 +29,10 @@ use DOMElement;
 use Throwable;
 
 use Embed\Http\Crawler;
+use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use Psr\Http\Client\ClientInterface;
 
 class Videos extends Component
 {
@@ -500,7 +502,7 @@ class Videos extends Component
                 $clientSettings['follow_location'] = false;
                 $client = new PinnedHttpClient($settings->embedAllowedDomains, $clientSettings);
 
-                $crawler = new Crawler($client);
+                $crawler = $this->_createEmbedCrawler($client);
                 $crawler->addDefaultHeaders($settings->embedHeaders);
 
                 $embed = new \Embed\Embed($crawler);
@@ -608,6 +610,18 @@ class Videos extends Component
 
     // Private Methods
     // =========================================================================
+
+    /**
+     * Embed picks its PSR-17 factories by discovery, which prefers Laminas Diactoros whenever another package installs
+     * it. Laminas URIs aren't `JsonSerializable`, so the JSON round trip in `getEmbedData()` would turn every URL into
+     * an empty array. Guzzle's factories always come with Craft, and their URIs encode as strings.
+     */
+    private function _createEmbedCrawler(ClientInterface $client): Crawler
+    {
+        $factory = new HttpFactory();
+
+        return new Crawler($client, $factory, $factory);
+    }
 
     /** Reduce remote embed markup to one reconstructed iframe. */
     private function _canonicalizeEmbedCode(

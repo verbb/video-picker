@@ -13,6 +13,7 @@
 - Fixed Dailymotion sources disconnecting when their Channel Username was changed, which left saved Dailymotion videos unavailable until the source was connected again.
 - Fixed GraphQL `thumbnails` on Video Picker fields returning a JSON string when Vizy is installed, and an error when Craft’s `lazyGqlTypes` setting is enabled.
 - Fixed Browse videos failing on MySQL for sources with several hundred playlists or folders.
+- Fixed generic embeds losing their URL, image and provider links, and failing in Dev Mode, when Laminas Diactoros is installed by another package.
 - Fixed `getVideoById()` throwing an error instead of returning `null` when a provider other than YouTube couldn’t find the video.
 - Fixed pressing Escape in the video explorer or video preview also closing the slideout or Live Preview the field was in.
 - Fixed Video Picker fields querying YouTube and Vimeo connection tokens again for every video loaded on a page.
