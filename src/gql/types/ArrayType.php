@@ -6,6 +6,10 @@ use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\ScalarType;
 use GraphQL\Language\AST\Node;
 
+/**
+ * Returns video thumbnails as structured data.
+ * It's named `VideoPickerArrayType` in the schema, so it can't clash with another plugin's `ArrayType` scalar.
+ */
 class ArrayType extends ScalarType
 {
     // Static Methods
@@ -13,12 +17,12 @@ class ArrayType extends ScalarType
 
     public static function getType()
     {
-        return GqlEntityRegistry::getEntity(self::getName()) ?: GqlEntityRegistry::createEntity(self::getName(), new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self(['name' => self::getName()]));
     }
 
     public static function getName(): string
     {
-        return 'ArrayType';
+        return 'VideoPickerArrayType';
     }
 
 

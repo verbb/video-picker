@@ -123,7 +123,7 @@ The handle of the Video Picker source the video came from.
 ::: reference
 #### `thumbnails`
 
-**Type:** `ArrayType`
+**Type:** `VideoPickerArrayType`
 
 A list of thumbnail images as JSON, each with a `url` and optional `width` and `height`.
 :::
@@ -154,9 +154,9 @@ The video’s width in pixels, when the provider reports it.
 
 ## Scalars
 
-### The `ArrayType` Scalar
+### The `VideoPickerArrayType` Scalar
 
-`ArrayType` is a JSON scalar used by `thumbnails`. Request the field name on its own, without a nested selection, and your client receives the thumbnails as structured data.
+`VideoPickerArrayType` is a JSON scalar used by `thumbnails`. Request the field name on its own, without a nested selection, and your client receives the thumbnails as structured data.
 
 ```json
 {
