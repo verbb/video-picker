@@ -364,10 +364,8 @@ class Dailymotion extends CredentialsSource
         }
 
         if ($channel !== '') {
-            if (preg_match('/^x[a-z0-9]+$/i', $channel)) {
-                return $channel;
-            }
-
+            // Match the account's profile names first, as a channel name such as
+            // "xavierfilms" also looks like a profile ID.
             foreach ($profiles as $profile) {
                 if (!is_array($profile)) {
                     continue;
@@ -378,6 +376,10 @@ class Dailymotion extends CredentialsSource
                 if ($name !== '' && strcasecmp($name, $channel) === 0) {
                     return $profile['profile_id'] ?? null;
                 }
+            }
+
+            if (preg_match('/^x[a-z0-9]+$/i', $channel)) {
+                return $channel;
             }
 
             return null;
