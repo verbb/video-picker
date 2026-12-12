@@ -38,6 +38,9 @@ class SourceSecurity
         $redacted = clone $source;
         $settings = $source->getSettings();
 
+        // Cloning drops validation errors. Keep them so a refused save can say why.
+        $redacted->addErrors($source->getErrors());
+
         foreach (self::_protectedAttributes($source) as $attribute) {
             if (array_key_exists($attribute, $settings)) {
                 $redacted->{$attribute} = self::_redactedValue($settings[$attribute]);
