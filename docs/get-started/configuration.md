@@ -93,7 +93,7 @@ How long, in seconds, to retain selected-video metadata before the next read att
 
 **Type:** `bool` · **Default:** `false`
 
-Whether embed helpers should select the highest-resolution image available. Enabling this adds remote image requests while the helper compares the available images.
+Whether embed helpers should select the highest-resolution image available. Enabling this adds remote image requests while the helper compares the available images. Images are only fetched from hosts allowed by `embedAllowedDomains`, so add the provider’s image hosts there too. When none of the images can be fetched, the helper keeps the image it would use with this setting off.
 :::
 
 

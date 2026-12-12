@@ -108,7 +108,9 @@ class EmbedImagesExtractor extends Detector
             }
         }
 
-        return $largestImage;
+        // When no candidate could be fetched and measured, such as an image host outside
+        // `embedAllowedDomains`, keep Embed's image rather than dropping the image entirely.
+        return $largestImage ?? ['image' => $this->extractor->image];
     }
 
 
