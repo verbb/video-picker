@@ -15,6 +15,8 @@ describe('isResolvableVideoUrl', () => {
         'https://fast.wistia.net/embed/iframe/abc123',
         'https://videodelivery.net/0123456789abcdef0123456789abcdef',
         'https://player.mediadelivery.net/embed/1/123e4567-e89b-12d3-a456-426614174000',
+        'https://player.mediadelivery.net/play/1/123e4567-e89b-12d3-a456-426614174000',
+        'https://iframe.mediadelivery.net/play/1/123e4567-e89b-12d3-a456-426614174000',
         'https://sproutvideo.com/videos/abc123',
     ])('accepts a complete supported provider URL: %s', (url) => {
         expect(isResolvableVideoUrl(url)).toBe(true);

@@ -19,6 +19,7 @@
 - Fixed Video Picker fields showing HTML tags in the error message when a video lookup fails.
 - Fixed the video explorer saying a collection or search had no usable videos when only the current page was empty and more could be loaded.
 - Fixed Cloudflare Stream videos that are still processing showing a duration of “00:-1” and being rejected by a field’s Minimum Duration.
+- Fixed Bunny Stream direct play URLs from `player.mediadelivery.net` and `iframe.mediadelivery.net` not resolving through the Bunny Stream source.
 
 ## 2.2.1 - 2026-11-29
 

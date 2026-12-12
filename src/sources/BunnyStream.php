@@ -259,8 +259,9 @@ class BunnyStream extends CredentialsSource
 
     private function _getVideoUrlIdentity(string $url): ?array
     {
+        // Embed and direct play URLs, including the legacy `video.bunnycdn.com` play host.
         $patterns = [
-            '/(?:https?:\/\/)?(?:player|iframe)\.mediadelivery\.net\/embed\/(\d+)\/([a-f0-9-]{36})/i',
+            '/(?:https?:\/\/)?(?:player|iframe)\.mediadelivery\.net\/(?:embed|play)\/(\d+)\/([a-f0-9-]{36})/i',
             '/(?:https?:\/\/)?video\.bunnycdn\.com\/play\/(\d+)\/([a-f0-9-]{36})/i',
         ];
 

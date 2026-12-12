@@ -22,7 +22,7 @@ const CLOUDFLARE_STREAM_ID =
     /(?:https?:\/\/)?(?:[\w.-]+\.)?cloudflarestream\.com\/([a-f0-9]{32})|(?:https?:\/\/)?(?:www\.)?(?:iframe\.)?videodelivery\.net\/([a-f0-9]{32})/i;
 
 const BUNNY_STREAM_ID =
-    /(?:https?:\/\/)?(?:player|iframe)\.mediadelivery\.net\/embed\/\d+\/([a-f0-9-]{36})|(?:https?:\/\/)?video\.bunnycdn\.com\/play\/\d+\/([a-f0-9-]{36})/i;
+    /(?:https?:\/\/)?(?:player|iframe)\.mediadelivery\.net\/(?:embed|play)\/\d+\/([a-f0-9-]{36})|(?:https?:\/\/)?video\.bunnycdn\.com\/play\/\d+\/([a-f0-9-]{36})/i;
 
 const SPROUT_VIDEO_ID =
     /(?:https?:\/\/)?videos\.sproutvideo\.com\/embed\/([a-z0-9]+)(?:\/[a-z0-9]+)?|(?:https?:\/\/)?(?:www\.)?sproutvideo\.com\/videos\/([a-z0-9]+)/i;

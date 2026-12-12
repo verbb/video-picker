@@ -74,5 +74,7 @@ it('matches supported Bunny URL forms only within the configured library', funct
 })->with([
     'https://player.mediadelivery.net/embed',
     'https://iframe.mediadelivery.net/embed',
+    'https://player.mediadelivery.net/play',
+    'https://iframe.mediadelivery.net/play',
     'https://video.bunnycdn.com/play',
 ]);
