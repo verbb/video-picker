@@ -1,6 +1,7 @@
 import { type AjaxErrorInfo } from '../utils/ajaxErrors.js';
 import { createExplorerErrorPanel, toExplorerError } from '../utils/explorerErrorPanel.js';
 import { createCollectionIcon } from '../utils/collectionIcons.js';
+import { addDialogUiLayer } from '../utils/craftUiLayer.js';
 import { debounce } from '../utils/formatVideo.js';
 import { createVideoGrid, syncVideoCardSelection, type VideoData } from '../video/VideoCard.js';
 
@@ -63,6 +64,7 @@ export class ExplorerDialog {
     private currentCollection: Collection | null = null;
     private currentVideo: VideoData | null = null;
     private closed = false;
+    private removeUiLayer: (() => void) | null = null;
     private requestVersion = 0;
 
     private bodyEl!: HTMLElement;
@@ -177,6 +179,7 @@ export class ExplorerDialog {
             }
 
             this.dialog.open = true;
+            this.removeUiLayer = addDialogUiLayer(this.dialog);
             this.fetchSources();
         });
     }
@@ -192,6 +195,7 @@ export class ExplorerDialog {
         }
 
         this.closed = true;
+        this.removeUiLayer?.();
         this.invalidateRequests();
         window.setTimeout(() => this.dialog.remove(), 0);
         this.options.onClosed();

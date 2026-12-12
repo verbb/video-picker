@@ -1,3 +1,4 @@
+import { addDialogUiLayer } from '../utils/craftUiLayer.js';
 import type { VideoData } from '../video/VideoCard.js';
 
 type PkDialogElement = HTMLElement & { open: boolean };
@@ -17,6 +18,7 @@ export class PreviewDialog {
     private readonly onClosed: () => void;
     private readonly accessibleName: string;
     private closed = false;
+    private removeUiLayer: (() => void) | null = null;
 
     constructor(options: PreviewDialogOptions) {
         this.onClosed = options.onClosed;
@@ -80,6 +82,7 @@ export class PreviewDialog {
                 ?.querySelector('dialog')
                 ?.setAttribute('aria-label', this.accessibleName);
             this.dialog.open = true;
+            this.removeUiLayer = addDialogUiLayer(this.dialog);
         });
     }
 
@@ -93,6 +96,7 @@ export class PreviewDialog {
         }
 
         this.closed = true;
+        this.removeUiLayer?.();
         window.setTimeout(() => this.dialog.remove(), 0);
         this.onClosed();
     }
