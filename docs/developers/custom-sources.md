@@ -6,6 +6,8 @@ A source connects Video Picker to a video platform, so editors can browse, searc
 
 A source class extends one of three base classes. Extend `verbb\videopicker\base\OAuthSource` for a platform that connects with OAuth, `verbb\videopicker\base\CredentialsSource` for one that uses API keys, or `verbb\videopicker\base\Source` for one that needs neither. Both connected base classes use [Auth](https://github.com/verbb/auth) to store credentials and make requests.
 
+Fields only offer sources that are configured. `OAuthSource` counts as configured once it has a client ID and secret, but a class extending `CredentialsSource` or `Source` must implement `isConfigured()` itself, as described under Methods below, or the source never becomes available.
+
 ### Wrap the OAuth Provider
 
 An OAuth source connects through a [league/oauth2-client](https://oauth2-client.thephpleague.com/) provider that also uses Auth’s `verbb\auth\base\ProviderTrait`. The trait adds what Video Picker needs to connect and make API requests, and `getBaseApiUrl()` tells it where the platform’s API lives. Auth includes ready-made providers for many platforms in `verbb\auth\providers`, such as `verbb\auth\providers\Twitch`. Return one of those from `getOAuthProviderClass()` and skip this step if your platform is there.
@@ -255,6 +257,33 @@ Returns the SVG icon shown for the source in the control panel, or `null` for no
 **Returns:** `string|null`
 
 Returns the settings form shown when editing a source of this type. Pass `SourceSecurity::settingsTemplateVariables($this)` to your template, so credentials are redacted for people without permission to manage them.
+:::
+
+::: reference
+### `isConfigured()`
+
+**Returns:** `bool`
+
+Returns whether the source has the settings its provider needs. Fields, the video explorer and `craft.videoPicker.getVideoByUrl()` only use configured sources, and a `CredentialsSource` can’t connect until this returns `true`. `OAuthSource` returns `true` once the client ID and secret are set. Classes extending `CredentialsSource` or `Source` must implement it, because the base classes return `false`.
+
+For a source with an `apiKey` setting, check the key is filled in. Import `craft\helpers\App` so environment variables resolve:
+
+```php
+public function isConfigured(): bool
+{
+    return (bool)App::parseEnv($this->apiKey);
+}
+```
+
+A `Source` that needs no settings can return `true`.
+:::
+
+::: reference
+### `pingCredentials()`
+
+**Returns:** `void`
+
+For classes extending `CredentialsSource`. Makes a lightweight API request with the saved credentials when someone clicks **Connect** or **Refresh**, and throws an exception with the provider’s message if they’re rejected. The source is connected once this returns without throwing. This method is protected.
 :::
 
 ::: reference
