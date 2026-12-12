@@ -166,7 +166,9 @@ class SourcesController extends Controller
         $settingsForPersistence = null;
 
         if ($storedSource && !$canManageSourceCredentials) {
-            $settingsForPersistence = SourceSecurity::settingsForPersistence($sourceToSave, $storedSource);
+            // Resolve after `beforeSaveSource`, so listener changes to ordinary settings are
+            // saved, while protected settings still come from the stored source.
+            $settingsForPersistence = fn(SourceInterface $source): array => SourceSecurity::settingsForPersistence($source, $storedSource);
         }
 
         if (!$sourcesService->saveSource($sourceToSave, true, $settingsForPersistence)) {

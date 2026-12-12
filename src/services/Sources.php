@@ -28,6 +28,7 @@ use verbb\auth\Auth;
 use verbb\auth\events\TokenEvent;
 use verbb\auth\services\Tokens;
 
+use Closure;
 use Exception;
 use Throwable;
 use WeakMap;
@@ -252,7 +253,11 @@ class Sources extends Component
         return $this->getAllSourcesByParams($params)[0] ?? null;
     }
 
-    public function saveSource(SourceInterface $source, bool $runValidation = true, ?array $settingsForPersistence = null): bool
+    /**
+     * `$settingsForPersistence` replaces the settings stored for the source. Pass a closure to
+     * build them from the source after `beforeSaveSource` listeners have changed it.
+     */
+    public function saveSource(SourceInterface $source, bool $runValidation = true, array|Closure|null $settingsForPersistence = null): bool
     {
         $isNewSource = !$source->id;
 
@@ -268,6 +273,10 @@ class Sources extends Component
             Craft::info('Source not saved due to validation error.', __METHOD__);
 
             return false;
+        }
+
+        if ($settingsForPersistence instanceof Closure) {
+            $settingsForPersistence = $settingsForPersistence($source);
         }
 
         $sourceRecord = $this->_getSourceRecordById($source->id);

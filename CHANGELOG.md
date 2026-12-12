@@ -24,6 +24,7 @@
 - Fixed Dailymotion Channel Uploads not loading when the Channel Username was a channel name starting with “x”.
 - Fixed video explorer searches for Dailymotion and Sprout Video sources not finding titles whose accented or other non-English letters differed in case from the search.
 - Fixed the Provider Search Cache Duration setting only applying to YouTube searches. Searches for every provider now use it.
+- Fixed changes made by a `beforeSaveSource` event listener not being saved when the source was saved by a user without permission to manage source credentials.
 
 ## 2.2.1 - 2026-11-29
 
