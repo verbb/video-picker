@@ -352,7 +352,11 @@ class Wistia extends CredentialsSource
             return null;
         }
 
-        $text = trim(html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        // strip_tags() drops block tags and line breaks without a separator, which would
+        // join the last word of one paragraph or list item to the first word of the next.
+        // Quoted attribute values may contain `>`, so they're matched whole.
+        $text = preg_replace('~</?(?:br|hr|p|div|li|ul|ol|dl|dt|dd|h[1-6]|blockquote|pre|table|tr|td|th|section|article|header|footer)\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>~i', ' ', $value) ?? $value;
+        $text = trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 
         return $text !== '' ? $text : null;
