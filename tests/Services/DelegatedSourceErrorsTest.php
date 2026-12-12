@@ -80,7 +80,11 @@ it('tells a delegated source manager why switching provider fails', function() {
         $variables['source']->id = null;
         $twig = Craft::$app->getView()->getTwig();
         $page = $twig->load('video-picker/sources/_edit');
-        (new ReflectionProperty($page->unwrap(), 'macros'))->setValue($page->unwrap(), ['forms' => $twig->load('_includes/forms')->unwrap()]);
+        (new ReflectionProperty($page->unwrap(), 'macros'))->setValue($page->unwrap(), [
+            'forms' => $twig->load('_includes/forms')->unwrap(),
+            // Twig keeps an import named `macros` under an escaped key, so it can't clash with its own variable.
+            "\u{035C}macros" => $twig->load('verbb-base/_macros')->unwrap(),
+        ]);
         $html = $page->renderBlock('details', $variables + ['canManageSourceCredentials' => false]);
 
         expect($sources->getStoredSourceById($source->id))->toBeInstanceOf(YouTube::class)
