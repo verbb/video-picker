@@ -143,6 +143,7 @@
         label: 'Enabled' | t('video-picker'),
         name: 'enabled',
         on: source.enabled,
+        warning: macros.configWarning("sources.#{source.handle}.enabled", 'video-picker'),
     }) }}
 
     <div class="field lightswitch-field">

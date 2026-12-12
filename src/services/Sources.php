@@ -305,7 +305,7 @@ class Sources extends Component
 
         $sourceRecord->name = $source->name;
         $sourceRecord->handle = $source->handle;
-        $sourceRecord->enabled = $source->enabled;
+        $sourceRecord->enabled = $this->_enabledForPersistence($source, $sourceRecord, $previousHandle);
         $sourceRecord->type = get_class($source);
         $sourceRecord->settings = $settings;
 
@@ -517,6 +517,27 @@ class Sources extends Component
         }
 
         return $settings;
+    }
+
+    /**
+     * A config `enabled` override replaces the posted value on the model, so for existing
+     * sources keep the stored value, as for other overridden keys. Removing the override
+     * then restores the source's own state. Call it before the record's `enabled` is set,
+     * and pass the record's handle from before it changed.
+     */
+    private function _enabledForPersistence(SourceInterface $source, SourceRecord $sourceRecord, ?string $previousHandle): ?bool
+    {
+        if ($sourceRecord->getIsNewRecord()) {
+            return $source->enabled;
+        }
+
+        foreach ([$previousHandle, $source->handle] as $handle) {
+            if (is_string($handle) && $handle !== '' && array_key_exists('enabled', $this->getSourceOverrides($handle))) {
+                return (bool)$sourceRecord->enabled;
+            }
+        }
+
+        return $source->enabled;
     }
 
     private function _sources(): MemoizableArray
