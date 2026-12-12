@@ -96,6 +96,9 @@ abstract class Source extends SavableComponent implements SourceInterface
     /** Request-local page size override from a field setting (D02 / S-F02). */
     private ?int $_videosPerPageOverride = null;
 
+    /** Request-local flag so provider requests made for a search use the search cache duration. */
+    private bool $_searchRequest = false;
+
 
     // Public Methods
     // =========================================================================
@@ -313,9 +316,16 @@ abstract class Source extends SavableComponent implements SourceInterface
         // providers still force page size after merge (D02).
         $options = $this->filterVideoRequestOptions($options);
         $previousOverride = $this->_videosPerPageOverride;
+        $previousSearchRequest = $this->_searchRequest;
 
         if ($videosPerPage !== null) {
             $this->_videosPerPageOverride = max(1, min(50, $videosPerPage));
+        }
+
+        // Providers send search terms under their own parameter names, often to their
+        // ordinary list endpoints, so the request shape alone can’t tell a search apart.
+        if (strcasecmp($method, 'search') === 0) {
+            $this->_searchRequest = true;
         }
 
         try {
@@ -328,6 +338,7 @@ abstract class Source extends SavableComponent implements SourceInterface
             return [];
         } finally {
             $this->_videosPerPageOverride = $previousOverride;
+            $this->_searchRequest = $previousSearchRequest;
         }
     }
 
@@ -701,7 +712,8 @@ abstract class Source extends SavableComponent implements SourceInterface
     private function _cacheDurationForRequest(string $uri, array $options): int
     {
         $settings = VideoPicker::$plugin->getSettings();
-        $isSearch = isset($options['query']['q'])
+        $isSearch = $this->_searchRequest
+            || isset($options['query']['q'])
             || isset($options['q'])
             || str_contains(strtolower($uri), 'search');
 

@@ -23,6 +23,7 @@
 - Fixed Bunny Stream direct play URLs from `player.mediadelivery.net` and `iframe.mediadelivery.net` not resolving through the Bunny Stream source.
 - Fixed Dailymotion Channel Uploads not loading when the Channel Username was a channel name starting with “x”.
 - Fixed video explorer searches for Dailymotion and Sprout Video sources not finding titles whose accented or other non-English letters differed in case from the search.
+- Fixed the Provider Search Cache Duration setting only applying to YouTube searches. Searches for every provider now use it.
 
 ## 2.2.1 - 2026-11-29
 
