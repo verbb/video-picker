@@ -509,7 +509,8 @@ abstract class Source extends SavableComponent implements SourceInterface
 
     protected function buildEmbedUrl(string $videoId, array $queryParams): string
     {
-        $url = Craft::t('app', $this->getEmbedUrlFormat(), ['id' => $videoId]);
+        // Format without translating. The URL isn't a message, and `translationDebugOutput` would wrap it in `@`.
+        $url = Craft::$app->getI18n()->format($this->getEmbedUrlFormat(), ['id' => $videoId], Craft::$app->language);
 
         if ($queryParams) {
             $url = UrlHelper::urlWithParams($url, $queryParams);
