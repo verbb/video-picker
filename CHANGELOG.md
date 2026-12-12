@@ -26,6 +26,7 @@
 - Fixed the Provider Search Cache Duration setting only applying to YouTube searches. Searches for every provider now use it.
 - Fixed changes made by a `beforeSaveSource` event listener not being saved when the source was saved by a user without permission to manage source credentials.
 - Fixed turning off Show Controls not hiding the player controls for Mux videos.
+- Fixed some field and video explorer text, including play counts, the Private badge, durations and screen-reader announcements, not being translated in the control panel.
 
 ## 2.2.1 - 2026-11-29
 
