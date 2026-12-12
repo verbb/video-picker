@@ -16,7 +16,7 @@ For a public product page, enable **Public Videos Only** to exclude private vide
 
 Set **Autoplay**, **Muted**, **Loop** and **Show Controls** for the usual playback behaviour on this field. The provider must support the chosen option, and [template options](docs:template-guides/embedding-videos) can override these defaults for a particular page.
 
-Editors need the **Explore videos** permission under Video Picker in user group permissions to browse or resolve videos in the field. Give the separate **Sources** permission only to people who should manage provider connections.
+Editors need the **Explore videos** permission under Video Picker in user group permissions to browse videos or preview a pasted URL in the field. Without it they can still paste a URL and save the entry. Give the separate **Sources** permission only to people who should manage provider connections.
 
 ## Explorer
 
