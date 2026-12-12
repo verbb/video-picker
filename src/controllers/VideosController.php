@@ -62,7 +62,8 @@ class VideosController extends Controller
         $options = $this->request->getParam('options') ?? [];
         $field = $this->_getVideoPickerField();
 
-        if ($method === 'search' && !$field->allowSearch) {
+        // Sources resolve this to a PHP method name, which isn't case-sensitive.
+        if (strcasecmp($method, 'search') === 0 && !$field->allowSearch) {
             throw new BadRequestHttpException(Craft::t('video-picker', 'Search is disabled for this field.'));
         }
 

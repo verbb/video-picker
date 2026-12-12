@@ -54,6 +54,7 @@
 - Fixed Wistia and Sprout Video descriptions joining words from adjacent paragraphs, line breaks and list items.
 - Fixed Dailymotion videos missing their width and height, which were added to their thumbnail instead.
 - Fixed the video explorer showing a play button that did nothing on Video Picker fields with Show Preview turned off.
+- Fixed a low-severity broken access control vulnerability.
 
 ## 2.2.1 - 2026-11-29
 
