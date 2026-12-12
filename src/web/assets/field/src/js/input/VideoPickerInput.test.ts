@@ -130,6 +130,13 @@ it.each([
     expect(input.loadingVideo).toBe(false);
 });
 
+it.each([true, false])('offers explorer previews only when the field shows previews (%s)', (showPreview) => {
+    const { input } = fixture();
+    input.enablePreview = showPreview;
+    input.openExplorer();
+    expect(typeof explorer.options.onPlay).toBe(showPreview ? 'function' : 'undefined');
+});
+
 it.each([
     { state: 'the preview is hidden', sourceCount: 1, showPreview: false, errors: {} },
     { state: 'sources are unavailable', sourceCount: 0, showPreview: true, errors: {} },

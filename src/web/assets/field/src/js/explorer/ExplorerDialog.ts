@@ -37,7 +37,8 @@ export type ExplorerDialogOptions = {
     allowSearch?: boolean;
     video?: VideoData | null;
     onSelect: (video: VideoData) => void;
-    onPlay: (video: VideoData) => void;
+    /** Left out when the field has Show Preview off. */
+    onPlay?: (video: VideoData) => void;
     onClosed: () => void;
 };
 
@@ -1005,7 +1006,7 @@ export class ExplorerDialog {
                         this.currentVideo = video;
                         this.commitSelect();
                     },
-                    onPlay: (video) => this.options.onPlay(video),
+                    onPlay: this.options.onPlay,
                 }, {
                     sourceName: this.currentSource?.name,
                     collectionName: this.currentCollection?.name,

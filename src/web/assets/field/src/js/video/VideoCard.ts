@@ -28,7 +28,8 @@ export type VideoData = {
 export type VideoCardHandlers = {
     onSelect: (video: VideoData) => void;
     onUse: (video: VideoData) => void;
-    onPlay: (video: VideoData) => void;
+    /** Left out when the field has Show Preview off, which hides the play control and the `P` shortcut. */
+    onPlay?: (video: VideoData) => void;
 };
 
 export const createVideoThumb = (
@@ -106,7 +107,11 @@ export const createVideoThumb = (
         options.onPlay?.();
     });
 
-    thumb.append(imageContainer, duration, play);
+    thumb.append(imageContainer, duration);
+
+    if (options.onPlay) {
+        thumb.appendChild(play);
+    }
 
     // Provider brand tile — bottom-left, mirrors duration on the right (field preview).
     if (options.showProviderIcon && video.providerIcon) {
@@ -198,9 +203,10 @@ export const createVideoCard = (
     ].filter(Boolean);
     card.setAttribute('aria-label', labelParts.join(', '));
 
+    const { onPlay } = handlers;
     const thumb = createVideoThumb(video, {
         selected,
-        onPlay: () => handlers.onPlay(video),
+        onPlay: onPlay && (() => onPlay(video)),
     });
 
     const container = document.createElement('div');
@@ -248,9 +254,9 @@ export const createVideoCard = (
         }
 
         // Play without nesting a second tab stop inside the listbox option.
-        if (event.key === 'p' || event.key === 'P') {
+        if (onPlay && (event.key === 'p' || event.key === 'P')) {
             event.preventDefault();
-            handlers.onPlay(video);
+            onPlay(video);
         }
     });
 

@@ -1,20 +1,31 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createVideoGrid } from './VideoCard.js';
+import { createVideoCard, createVideoGrid } from './VideoCard.js';
 
 // The tests run without a DOM, so a small element stand-in records what the empty state builds.
 class FakeElement {
     attributes: Record<string, string> = {};
     children: (FakeElement | string)[] = [];
-    listeners: Record<string, () => void> = {};
+    listeners: Record<string, (event?: unknown) => void> = {};
     className = '';
     textContent = '';
+    dataset: Record<string, string> = {};
+    classList = { add: (name: string) => { this.className += ' ' + name; } };
 
     constructor(readonly tagName: string) {}
 
     setAttribute(name: string, value: string) { this.attributes[name] = value; }
     append(...nodes: (FakeElement | string)[]) { this.children.push(...nodes); }
     appendChild(node: FakeElement) { this.children.push(node); }
-    addEventListener(type: string, listener: () => void) { this.listeners[type] = listener; }
+    addEventListener(type: string, listener: (event?: unknown) => void) { this.listeners[type] = listener; }
+    find(className: string): FakeElement | undefined {
+        for (const child of this.children) {
+            if (typeof child === 'string') continue;
+            if (child.className.split(' ').includes(className)) return child;
+            const found = child.find(className);
+            if (found) return found;
+        }
+        return undefined;
+    }
 }
 
 function setup() {
@@ -55,6 +66,19 @@ it('names only the source when there is no collection', () => {
     const panel = createVideoGrid([], null, handlers, { sourceName: 'Vimeo' }) as unknown as FakeElement;
 
     expect(panel.children).toEqual(['Vimeo has no videos this field can use.']);
+});
+
+it.each([true, false])('offers the play control and P shortcut only with a play handler (%s)', (canPlay) => {
+    setup();
+    const onPlay = vi.fn();
+    const video = { id: 'abc', title: 'Video' };
+    const card = createVideoCard(video, false, { onSelect: vi.fn(), onUse: vi.fn(), onPlay: canPlay ? onPlay : undefined }) as unknown as FakeElement;
+    const preventDefault = vi.fn();
+    card.listeners.keydown({ key: 'p', preventDefault });
+
+    expect(Boolean(card.find('vp-video-thumb-play'))).toBe(canPlay);
+    expect(preventDefault).toHaveBeenCalledTimes(canPlay ? 1 : 0);
+    expect(onPlay).toHaveBeenCalledTimes(canPlay ? 1 : 0);
 });
 
 it('does not sound final while the provider has more pages', () => {

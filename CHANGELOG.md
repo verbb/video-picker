@@ -51,6 +51,7 @@
 - Fixed a source’s Enabled setting being overwritten in the database by its `config/video-picker.php` value whenever the source was saved, and added the config override warning to the Enabled lightswitch.
 - Fixed Wistia and Sprout Video descriptions joining words from adjacent paragraphs, line breaks and list items.
 - Fixed Dailymotion videos missing their width and height, which were added to their thumbnail instead.
+- Fixed the video explorer showing a play button that did nothing on Video Picker fields with Show Preview turned off.
 
 ## 2.2.1 - 2026-11-29
 
