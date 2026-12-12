@@ -3,6 +3,7 @@ namespace verbb\videopicker\services;
 
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\sources as sourceTypes;
+use verbb\videopicker\base\OAuthSource;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\events\SourceEvent;
 use verbb\videopicker\records\Source as SourceRecord;
@@ -20,12 +21,16 @@ use craft\helpers\Component as ComponentHelper;
 use craft\helpers\Json;
 
 use yii\base\Component;
+use yii\base\Event;
 use yii\base\InvalidConfigException;
 
 use verbb\auth\Auth;
+use verbb\auth\events\TokenEvent;
+use verbb\auth\services\Tokens;
 
 use Exception;
 use Throwable;
+use WeakMap;
 
 class Sources extends Component
 {
@@ -45,9 +50,27 @@ class Sources extends Component
     private ?MemoizableArray $_sources = null;
     private ?array $_overrides = null;
 
+    /** Request-local usability of loaded OAuth sources, which otherwise query their token on every check. */
+    private ?WeakMap $_usableOAuthSources = null;
+
 
     // Public Methods
     // =========================================================================
+
+    public function init(): void
+    {
+        parent::init();
+
+        // Connecting or disconnecting a source saves or deletes its token, which changes its usability.
+        $clearUsable = function(TokenEvent $event): void {
+            if (!$event->token || $event->token->ownerHandle === 'video-picker') {
+                $this->_usableOAuthSources = null;
+            }
+        };
+
+        Event::on(Tokens::class, Tokens::EVENT_AFTER_SAVE_TOKEN, $clearUsable);
+        Event::on(Tokens::class, Tokens::EVENT_AFTER_DELETE_TOKEN, $clearUsable);
+    }
 
     public function getAllSourceTypes(): array
     {
@@ -156,7 +179,7 @@ class Sources extends Component
         // Explorer + URL resolve need a live provider session — not merely enabled.
         return array_values(array_filter(
             $sources,
-            static fn(SourceInterface $source) => $source->isUsable(),
+            fn(SourceInterface $source) => $this->_isUsable($source),
         ));
     }
 
@@ -430,6 +453,19 @@ class Sources extends Component
 
     // Private Methods
     // =========================================================================
+
+    private function _isUsable(SourceInterface $source): bool
+    {
+        // Only OAuth sources pay a query here. Other sources keep their connection state on
+        // the model, which connection checks update in place, so they're always asked directly.
+        if (!$source instanceof OAuthSource) {
+            return $source->isUsable();
+        }
+
+        $this->_usableOAuthSources ??= new WeakMap();
+
+        return $this->_usableOAuthSources[$source] ??= $source->isUsable();
+    }
 
     private function _settingsForPersistence(SourceInterface $source, SourceRecord $sourceRecord, array $settings): array
     {

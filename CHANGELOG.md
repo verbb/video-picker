@@ -10,6 +10,7 @@
 - Fixed Dailymotion sources disconnecting when their Channel Username was changed, which left saved Dailymotion videos unavailable until the source was connected again.
 - Fixed GraphQL `thumbnails` on Video Picker fields returning a JSON string when Vizy is installed, and an error when Craft’s `lazyGqlTypes` setting is enabled.
 - Fixed pressing Escape in the video explorer or video preview also closing the slideout or Live Preview the field was in.
+- Fixed Video Picker fields querying YouTube and Vimeo connection tokens again for every video loaded on a page.
 - Fixed the first click on a video’s preview controls being ignored after typing or pasting a URL into a Video Picker field.
 - Fixed private videos in Video Picker fields retrying the provider on every request while it was failing, instead of waiting 15 minutes like other videos.
 
