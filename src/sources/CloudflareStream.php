@@ -292,7 +292,9 @@ class CloudflareStream extends CredentialsSource
         $video->url = is_string($preview) && $preview !== ''
             ? $preview
             : ('https://iframe.videodelivery.net/' . $uid);
-        $video->duration = isset($data['duration']) ? (int)round((float)$data['duration']) : null;
+        // Stream reports a duration of -1 until it knows it, such as while a video is still processing.
+        $duration = isset($data['duration']) ? (float)$data['duration'] : null;
+        $video->duration = $duration !== null && $duration >= 0 ? (int)round($duration) : null;
         $video->date = $this->_parseDate($data['created'] ?? null);
 
         if ($thumbnail = ($data['thumbnail'] ?? null)) {
