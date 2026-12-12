@@ -61,6 +61,8 @@ export class VideoPickerInput {
     private showProviderIcon = false;
     private allowUrlInput = true;
     private allowSearch = true;
+    /** Craft rendered the field read-only (`getStaticHtml()`), so the value can't be posted. */
+    private readOnly = false;
     private currentVideo: VideoData | null = null;
     /** The URL `currentVideo` was resolved for, which can differ from the canonical URL it holds. */
     private resolvedUrl: string | null = null;
@@ -110,6 +112,11 @@ export class VideoPickerInput {
         // first serialize looks like a form change (false provisional draft).
         this.adoptValueInput();
 
+        // Craft disables the posted input when the field isn't editable (a revision, the
+        // field's Editable condition, or view-only access). Any change would be silently
+        // dropped on save, so show the selection without the editing controls.
+        this.readOnly = this.valueInput.disabled;
+
         [...this.root.children].forEach((child) => {
             if (child === this.valueInput) {
                 return;
@@ -124,7 +131,7 @@ export class VideoPickerInput {
         const urlRow = document.createElement('div');
         urlRow.className = 'vp-input-row';
 
-        if (this.allowUrlInput) {
+        if (this.allowUrlInput && !this.readOnly) {
             // Nameless on purpose — Craft FormObserver uses jQuery serialize, which
             // ignores ElementInternals / form-associated custom elements.
             this.urlInput = document.createElement('pk-input') as PkInputElement;
@@ -147,7 +154,7 @@ export class VideoPickerInput {
             this.urlInput.toggleAttribute('disabled', true);
             this.urlInput.setAttribute(
                 'placeholder',
-                Craft.t('video-picker', 'Browse videos to select…'),
+                this.readOnly ? '' : Craft.t('video-picker', 'Browse videos to select…'),
             );
             const displayUrl = this.valueInput.value || this.videoUrl || '';
             this.videoUrl = displayUrl || null;
@@ -157,7 +164,7 @@ export class VideoPickerInput {
             urlRow.appendChild(this.urlInput);
         }
 
-        if (this.hasSources() && this.enableExplorer) {
+        if (this.hasSources() && this.enableExplorer && !this.readOnly) {
             // Link chrome + absolute placement matches BEFORE’s in-field “Browse videos…” control.
             // Text won’t fit pk-input’s ≤1.25rem end adornment, so overlay instead of slot=end.
             const browse = document.createElement('pk-button');
@@ -287,7 +294,7 @@ export class VideoPickerInput {
     }
 
     private bindEvents(): void {
-        if (!this.allowUrlInput) {
+        if (!this.allowUrlInput || this.readOnly) {
             return;
         }
 
@@ -412,7 +419,7 @@ export class VideoPickerInput {
 
         // Browse-only inputs cannot be emptied by typing. Keep a clear action
         // available when no preview card can supply its normal Remove button.
-        if (!this.allowUrlInput && this.videoUrl && !hasPreview) {
+        if (!this.allowUrlInput && !this.readOnly && this.videoUrl && !hasPreview) {
             const remove = this.createRemoveButton();
             remove.textContent = Craft.t('video-picker', 'Remove');
             this.previewHost.appendChild(remove);
@@ -561,7 +568,13 @@ export class VideoPickerInput {
             this.fetchVideo(true);
         });
 
-        buttons.append(open, refresh, this.createRemoveButton());
+        buttons.append(open);
+
+        // Refresh and Remove are editing actions, so a read-only field only offers Open.
+        if (!this.readOnly) {
+            buttons.append(refresh, this.createRemoveButton());
+        }
+
         meta.append(titleRow, details);
 
         // A03: surface stale / unavailable after a failed revalidate (last snapshot still shown).

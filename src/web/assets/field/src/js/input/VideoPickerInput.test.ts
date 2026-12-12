@@ -8,6 +8,7 @@ vi.mock('../explorer/ExplorerDialog.js', () => ({
         open() {}
     },
 }));
+vi.mock('../video/VideoCard.js', () => ({ createVideoThumb: () => ({ className: 'vp-thumb' }) }));
 
 function fixture() {
     const requests: { resolve: (value: unknown) => void; reject: (error: unknown) => void }[] = [];
@@ -154,4 +155,59 @@ it.each([
     expect(input.valueInput.value).toBe('');
     expect(input.currentVideo).toBeNull();
     expect(input.valueInput.dispatchEvent).toHaveBeenCalled();
+});
+
+// Just enough of an element for the field to build its controls outside a browser.
+function element(): any {
+    const el: any = {
+        className: '', textContent: '', children: [], attributes: {}, listeners: {},
+        classList: { add: vi.fn() },
+        setAttribute: (name: string, value: string) => { el.attributes[name] = value; },
+        toggleAttribute: (name: string, force: boolean) => { if (force) el.attributes[name] = ''; },
+        appendChild: (child: unknown) => el.children.push(child),
+        append: (...children: unknown[]) => el.children.push(...children),
+        replaceChildren: () => { el.children = []; },
+        addEventListener: (type: string, listener: unknown) => { el.listeners[type] = listener; },
+    };
+    return el;
+}
+
+function mountField(disabled: boolean) {
+    vi.stubGlobal('Craft', { t: (_category: string, message: string) => message });
+    vi.stubGlobal('document', { createElement: element, createTextNode: (text: string) => ({ textContent: text }) });
+    const url = 'https://vimeo.com/1';
+    const valueInput = { value: url, disabled, dispatchEvent: vi.fn() };
+    const root = Object.assign(element(), {
+        getAttribute: () => JSON.stringify({ sourceCount: 1, showExplorer: true, showPreview: true, value: { url, title: 'Selected' } }),
+        querySelector: () => valueInput,
+        closest: () => null,
+    });
+    root.children = [valueInput];
+    vi.stubGlobal('customElements', { whenDefined: () => new Promise(() => {}) });
+    new VideoPickerInput(root).init();
+
+    const all: any[] = [];
+    const walk = (node: any) => { all.push(node); (node.children ?? []).forEach(walk); };
+    walk(root);
+    const urlInput = all.find((node) => 'placeholder' in (node.attributes ?? {}));
+    const labels = all.map((node) => node.attributes?.['aria-label']).filter(Boolean);
+    return { all, urlInput, labels };
+}
+
+it('offers no editing controls when Craft renders the field read-only', () => {
+    const { all, urlInput, labels } = mountField(true);
+    expect(all.some((node) => node.className === 'vp-browse')).toBe(false);
+    expect(urlInput.attributes).toHaveProperty('disabled');
+    expect(urlInput.listeners).toEqual({});
+    expect(labels).toContain('Open video');
+    expect(labels).not.toContain('Refresh');
+    expect(labels).not.toContain('Remove');
+});
+
+it('keeps the editing controls on an editable field', () => {
+    const { all, urlInput, labels } = mountField(false);
+    expect(all.some((node) => node.className === 'vp-browse')).toBe(true);
+    expect(urlInput.attributes).not.toHaveProperty('disabled');
+    expect(Object.keys(urlInput.listeners)).toContain('input');
+    expect(labels).toEqual(expect.arrayContaining(['Open video', 'Refresh', 'Remove']));
 });

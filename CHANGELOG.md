@@ -13,6 +13,7 @@
 - Fixed `getVideoById()` throwing an error instead of returning `null` when a provider other than YouTube couldn’t find the video.
 - Fixed pressing Escape in the video explorer or video preview also closing the slideout or Live Preview the field was in.
 - Fixed Video Picker fields querying YouTube and Vimeo connection tokens again for every video loaded on a page.
+- Fixed Video Picker fields staying editable when Craft shows them read-only, such as in revisions, where changes were silently discarded on save.
 - Fixed the first click on a video’s preview controls being ignored after typing or pasting a URL into a Video Picker field.
 - Fixed private videos in Video Picker fields retrying the provider on every request while it was failing, instead of waiting 15 minutes like other videos.
 - Fixed clearing a video in **Utilities → Video Picker** keeping its old title and thumbnail when they had recently changed at the provider.
