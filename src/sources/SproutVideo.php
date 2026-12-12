@@ -121,7 +121,7 @@ class SproutVideo extends CredentialsSource
         $data = $this->cachedVideoRequest('GET', 'videos/' . rawurlencode($lookupId));
 
         if (is_array($data) && !empty($data['id'])) {
-            return $this->_parseVideo($data);
+            return $this->_parseVideo($data, true);
         }
 
         return null;
@@ -275,7 +275,7 @@ class SproutVideo extends CredentialsSource
         ];
     }
 
-    private function _parseVideo(array $data): Video
+    private function _parseVideo(array $data, bool $single = false): Video
     {
         $video = new Video();
         $video->raw = $data;
@@ -283,7 +283,7 @@ class SproutVideo extends CredentialsSource
         $video->id = $this->_videoId($data);
         $video->title = $data['title'] ?? null;
         $video->description = $this->_plainTextDescription($data['description'] ?? null);
-        $video->authorName = $this->_folderName($data['folder_id'] ?? null) ?? $this->_accountName();
+        $video->authorName = $this->_folderName($data['folder_id'] ?? null, $single) ?? $this->_accountName();
         $video->url = 'https://sproutvideo.com/videos/' . ($data['id'] ?? $this->_apiVideoId($video->id));
         $video->duration = isset($data['duration']) ? (int)round((float)$data['duration']) : null;
         $video->date = isset($data['created_at']) ? new DateTime($data['created_at']) : null;
@@ -354,23 +354,50 @@ class SproutVideo extends CredentialsSource
         return $collections;
     }
 
-    private function _folderName(?string $folderId): ?string
+    private function _folderName(?string $folderId, bool $single = false): ?string
     {
         if (!$folderId) {
             return null;
         }
 
+        // Names are kept for the rest of the request, because a refresh clears the provider cache first.
+        // The full list is `false` once it has failed to load. Single lookups keep failures as `null`,
+        // so a failing one isn't retried for every video.
         static $folders = [];
+        static $singleFolders = [];
 
         $cacheKey = (string)($this->handle ?? 'sproutVideo');
+
+        // A single video only needs its own folder. Listing them all costs a request per 50
+        // folders, so only use the list when this request has already loaded it.
+        if ($single && !is_array($folders[$cacheKey] ?? null)) {
+            if (!array_key_exists($folderId, $singleFolders[$cacheKey] ?? [])) {
+                // The name is only a label, so a failed lookup falls back rather than failing the video.
+                try {
+                    $response = $this->cachedRequest('GET', 'folders/' . rawurlencode($folderId));
+                    $singleFolders[$cacheKey][$folderId] = is_array($response) ? ($response['name'] ?? null) : null;
+                } catch (Throwable) {
+                    $singleFolders[$cacheKey][$folderId] = null;
+                }
+            }
+
+            $name = trim((string)$singleFolders[$cacheKey][$folderId]);
+
+            return $name !== '' ? $name : null;
+        }
 
         if (!isset($folders[$cacheKey])) {
             $folders[$cacheKey] = [];
 
-            foreach ($this->_getFolders() as $folder) {
-                if (is_array($folder) && !empty($folder['id'])) {
-                    $folders[$cacheKey][$folder['id']] = $folder['name'] ?? null;
+            try {
+                foreach ($this->_getFolders() as $folder) {
+                    if (is_array($folder) && !empty($folder['id'])) {
+                        $folders[$cacheKey][$folder['id']] = $folder['name'] ?? null;
+                    }
                 }
+            } catch (Throwable) {
+                // The rest of the page falls back to the default label rather than listing again.
+                $folders[$cacheKey] = false;
             }
         }
 

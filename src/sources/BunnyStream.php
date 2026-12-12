@@ -122,7 +122,7 @@ class BunnyStream extends CredentialsSource
         $response = $this->cachedVideoRequest('GET', $this->_videoPath($id));
 
         if (is_array($response) && !empty($response['guid'])) {
-            return $this->_parseVideo($response);
+            return $this->_parseVideo($response, true);
         }
 
         return null;
@@ -301,7 +301,7 @@ class BunnyStream extends CredentialsSource
         ];
     }
 
-    private function _parseVideo(array $data): Video
+    private function _parseVideo(array $data, bool $single = false): Video
     {
         $guid = $data['guid'] ?? null;
         $libraryId = $data['videoLibraryId'] ?? App::parseEnv($this->libraryId);
@@ -312,7 +312,7 @@ class BunnyStream extends CredentialsSource
         $video->id = $guid;
         $video->title = $data['title'] ?? ('Video ' . $guid);
         $video->description = $data['description'] ?? null;
-        $video->authorName = $this->_collectionName($data['collectionId'] ?? null) ?? $this->_libraryLabel();
+        $video->authorName = $this->_collectionName($data['collectionId'] ?? null, $single) ?? $this->_libraryLabel();
         $video->url = 'https://player.mediadelivery.net/embed/' . $libraryId . '/' . $guid;
         $video->duration = isset($data['length']) ? (int)$data['length'] : null;
         $video->date = $this->_parseDate($data['dateUploaded'] ?? null);
@@ -347,23 +347,50 @@ class BunnyStream extends CredentialsSource
         return $collections;
     }
 
-    private function _collectionName(?string $collectionId): ?string
+    private function _collectionName(?string $collectionId, bool $single = false): ?string
     {
         if (!$collectionId) {
             return null;
         }
 
+        // Names are kept for the rest of the request, because a refresh clears the provider cache first.
+        // The full list is `false` once it has failed to load. Single lookups keep failures as `null`,
+        // so a failing one isn't retried for every video.
         static $collections = [];
+        static $singleCollections = [];
 
         $cacheKey = (string)($this->handle ?? 'bunnyStream');
+
+        // A single video only needs its own collection. Listing them all costs a request per 50
+        // collections, so only use the list when this request has already loaded it.
+        if ($single && !is_array($collections[$cacheKey] ?? null)) {
+            if (!array_key_exists($collectionId, $singleCollections[$cacheKey] ?? [])) {
+                // The name is only a label, so a failed lookup falls back rather than failing the video.
+                try {
+                    $response = $this->cachedRequest('GET', 'library/' . $this->_libraryId() . '/collections/' . rawurlencode($collectionId));
+                    $singleCollections[$cacheKey][$collectionId] = is_array($response) ? ($response['name'] ?? null) : null;
+                } catch (Throwable) {
+                    $singleCollections[$cacheKey][$collectionId] = null;
+                }
+            }
+
+            $name = trim((string)$singleCollections[$cacheKey][$collectionId]);
+
+            return $name !== '' ? $name : null;
+        }
 
         if (!isset($collections[$cacheKey])) {
             $collections[$cacheKey] = [];
 
-            foreach ($this->_getCollections() as $collection) {
-                if (is_array($collection) && !empty($collection['guid'])) {
-                    $collections[$cacheKey][$collection['guid']] = $collection['name'] ?? null;
+            try {
+                foreach ($this->_getCollections() as $collection) {
+                    if (is_array($collection) && !empty($collection['guid'])) {
+                        $collections[$cacheKey][$collection['guid']] = $collection['name'] ?? null;
+                    }
                 }
+            } catch (Throwable) {
+                // The rest of the page falls back to the default label rather than listing again.
+                $collections[$cacheKey] = false;
             }
         }
 

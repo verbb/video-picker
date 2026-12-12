@@ -30,6 +30,7 @@
 - Fixed embedded players failing to load when Craft’s `translationDebugOutput` setting is enabled.
 - Fixed Wistia images and documents appearing in the video explorer and being accepted as videos.
 - Fixed Cloudflare Stream sources using a Stream-only API token making a failing account request and logging an API error every time videos were browsed or looked up.
+- Fixed looking up a single Sprout Video or Bunny Stream video fetching every folder or collection in the account, and failing when one of those requests failed.
 
 ## 2.2.1 - 2026-11-29
 
