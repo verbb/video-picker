@@ -42,6 +42,7 @@
 - Fixed the Video Picker field showing “0 plays” for videos whose provider doesn’t report a play count, and Vimeo videos with hidden stats reporting `plays` as `0` instead of `null`.
 - Fixed Video Picker fields not firing Craft’s `defineKeywords`, `defineInputHtml` and `afterElementSave` field events.
 - Fixed embed images disappearing when `resolveHiResEmbedImage` was on and none of the candidate images could be fetched, such as when the image host isn’t in `embedAllowedDomains`.
+- Fixed the “Title A–Z” video sort putting titles that start with an accented or non-Latin letter after Z.
 
 ## 2.2.1 - 2026-11-29
 

@@ -26,6 +26,7 @@ use craft\helpers\UrlHelper;
 use yii\db\Schema;
 use yii\helpers\Markdown;
 
+use Collator;
 use Throwable;
 
 use GraphQL\Type\Definition\ObjectType;
@@ -543,12 +544,16 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             return array_values($videos);
         }
 
-        usort($videos, static function(Video $a, Video $b) use ($sort): int {
+        // `strcasecmp()` compares bytes, which puts accented and non-Latin initials after Z. Order titles for the
+        // current language instead.
+        $collator = $sort === 'titleAsc' ? new Collator(Craft::$app->language) : null;
+
+        usort($videos, static function(Video $a, Video $b) use ($sort, $collator): int {
             return match ($sort) {
                 'dateAsc' => ($a->date?->getTimestamp() ?? 0) <=> ($b->date?->getTimestamp() ?? 0),
                 'dateDesc' => ($b->date?->getTimestamp() ?? 0) <=> ($a->date?->getTimestamp() ?? 0),
                 'playsDesc' => ($b->plays ?? 0) <=> ($a->plays ?? 0),
-                'titleAsc' => strcasecmp((string)$a->title, (string)$b->title),
+                'titleAsc' => (int)$collator->compare((string)$a->title, (string)$b->title),
                 default => 0,
             };
         });
