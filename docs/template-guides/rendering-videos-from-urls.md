@@ -33,7 +33,7 @@ Check `getEmbedData()` before generating the player:
 {% set videoUrl = entry.videoUrl %}
 {% set embed = videoUrl ? craft.videoPicker.getEmbedData(videoUrl) : null %}
 
-{% if embed and embed.error is not defined and embed.code is defined and embed.code %}
+{% if embed and (embed.hasProviderCode ?? false) and embed.code %}
     {{ craft.videoPicker.getEmbedHtml(videoUrl, {
         width: 640,
         height: 360,
@@ -44,7 +44,7 @@ Check `getEmbedData()` before generating the player:
 {% endif %}
 ```
 
-`getEmbedData()` returns an array containing `error` when discovery fails, including rejected or unsupported URLs. Successful discovery can also lack embeddable `code`. The check above handles both cases without exposing the error details to visitors.
+`getEmbedData()` returns an array containing `error` when discovery fails, including rejected or unsupported URLs. When a page is found but offers no player, `hasProviderCode` is `false` and `code` is an iframe of the page itself. The check above handles both cases without exposing the error details to visitors.
 
 Check the metadata rather than the result of `getEmbedHtml()`. When discovery fails it returns an empty string, but when a provider supplies a widget instead of an iframe it wraps that markup in a sandboxed iframe, so a non-empty result doesn't prove a working player. Apply `raw` only to embed markup from the providers you trust.
 

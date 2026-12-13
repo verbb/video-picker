@@ -16,3 +16,11 @@ Follow these steps to configure Bunny Stream for Video Picker.
 After connecting, open a Video Picker field and browse **All Videos** or a collection in the library. Search for a known video, select it and save the entry to verify access.
 
 You can also paste URLs from `player.mediadelivery.net`, `iframe.mediadelivery.net` or `video.bunnycdn.com/play/…`. The preview identifies the owner by collection name when available, otherwise by the configured library ID.
+
+### Playback Options
+
+Bunny's player starts automatically unless it's told not to. Video Picker fields always send their **Autoplay** setting. A video from `craft.videoPicker.getVideoByUrl()` or `source.getVideoById()` has no field settings, so turn it off in your template:
+
+```twig
+{{ video.getEmbedHtml({ autoplay: false }) | raw }}
+```

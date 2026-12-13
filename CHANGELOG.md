@@ -62,6 +62,9 @@
 - Fixed the video explorer showing a play button that did nothing on Video Picker fields with Show Preview turned off.
 - Fixed a low-severity broken access control vulnerability.
 
+### Deprecated
+- Deprecated the `embedClientConfig` config setting and `Settings::getEmbedClientConfig()`, which have no effect.
+
 ## 2.2.1 - 2026-11-29
 
 ### Fixed

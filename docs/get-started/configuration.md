@@ -110,7 +110,7 @@ HTTP options for the secure embed client, such as `timeout` and `connect_timeout
 
 **Type:** `array` · **Default:** `[]`
 
-Image-extraction configuration merged with the plugin's minimum image dimensions when `getEmbedClientConfig()` is called. Generic embed HTTP requests use `embedClientSettings`. **Config file only.**
+**Deprecated.** This setting has no effect, so remove it from your config file. Use `embedClientSettings` for the HTTP options of generic embed requests.
 :::
 
 

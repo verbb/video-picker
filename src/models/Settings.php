@@ -78,7 +78,10 @@ class Settings extends Model
     public int $videoCacheDuration = 604800;
 
     public bool $resolveHiResEmbedImage = false;
+
+    /** @deprecated It has no effect, as Embed 4 has no minimum image size options. */
     public array $embedClientConfig = [];
+
     public array $embedClientSettings = [];
     public array $embedHeaders = [];
     public array $embedDetectorsSettings = [];
@@ -126,6 +129,7 @@ class Settings extends Model
         return $rules;
     }
 
+    /** @deprecated Nothing uses this configuration. */
     public function getEmbedClientConfig(): array
     {
         $defaults = [

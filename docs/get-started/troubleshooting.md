@@ -10,7 +10,17 @@ If the provider returns an access or consent error, check its application audien
 
 Check that the Source is enabled, configured, connected and available to the current field. The editor also needs **Explore videos**. Some providers expose only videos owned by the connected account or token, and private or signed-only assets may not provide thumbnails.
 
-After correcting credentials or provider settings, save the Source to clear its provider and explorer caches. Avoid shortening cache durations solely to work around a connection problem.
+After correcting credentials, save the Source and click **Connect**. Then use **Refresh** in the explorer, or clear the Source's cache from **Utilities → Video Picker**, to load its collections again. Do the same after a change made at the provider, because saving a Source whose settings haven't changed doesn't clear its caches. Avoid shortening cache durations solely to work around a connection problem.
+
+## Saved Videos Are Unavailable
+
+When a credentials Source such as Bunny Stream or Mux shows **Not Connected**, for example after its API key changes, fields keep showing its saved videos until their **Video Cache Duration** runs out. Click **Connect** on the Source before then. Browsing, refreshing and new URLs need the Source connected.
+
+A Vimeo or YouTube Source that has been disconnected doesn't supply videos to fields until it's connected again.
+
+## Browse Videos Fails in a Vizy Block or Hyper Link
+
+**Browse videos** and the preview of a newly pasted URL don't work when the field is inside a Vizy block or a Hyper link's fields. Paste the video's URL and save the entry, which looks the video up.
 
 ## A Pasted URL Is Rejected
 
