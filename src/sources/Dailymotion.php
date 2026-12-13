@@ -217,7 +217,7 @@ class Dailymotion extends CredentialsSource
     protected function fetchVideosSearch(array $params = []): array
     {
         $search = trim((string)ArrayHelper::remove($params, 'q'));
-        $profileId = $this->_resolveProfileId();
+        $profileId = $this->_resolveProfileId(App::parseEnv($this->channelUser));
 
         if (!$profileId) {
             return [

@@ -64,7 +64,7 @@ return [
   'Enter your Wistia API access token.' => 'Enter your Wistia API access token.',
   'Create an API token with Stream Read (or Stream Write) permissions.' => 'Create an API token with Stream Read (or Stream Write) permissions.',
   'Enter the Stream API key from your library’s API settings.' => 'Enter the Stream API key from your library’s API settings.',
-  'Optional profile ID or channel name. When set, adds a channel uploads collection to the explorer.' => 'Optional profile ID or channel name. When set, adds a channel uploads collection to the explorer.',
+  'Optional profile ID or channel name. When set, adds a channel uploads collection to the explorer and searches that channel.' => 'Optional profile ID or channel name. When set, adds a channel uploads collection to the explorer and searches that channel.',
   'Enter your {name} Client ID key here.' => 'Enter your {name} Client ID key here.',
   'Enter your {name} Client Secret here.' => 'Enter your {name} Client Secret here.',
   'Fields' => 'Fields',

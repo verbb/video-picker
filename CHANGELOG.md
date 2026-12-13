@@ -24,6 +24,7 @@
 - Fixed Video Picker fields staying editable when Craft shows them read-only, such as in revisions, where changes were silently discarded on save.
 - Fixed the Connect button on credentials sources showing “A server error occurred.” instead of the provider’s error when Dev Mode is off.
 - Fixed the Wistia search in Browse videos ignoring the search text and listing every media item.
+- Fixed the Dailymotion search in Browse videos ignoring the source’s Channel Username and always searching the account’s first channel.
 - Fixed the first click on a video’s preview controls being ignored after typing or pasting a URL into a Video Picker field.
 - Fixed private videos in Video Picker fields retrying the provider on every request while it was failing, instead of waiting 15 minutes like other videos.
 - Fixed clearing a video in **Utilities → Video Picker** keeping its old title and thumbnail when they had recently changed at the provider.
