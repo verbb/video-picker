@@ -4,6 +4,7 @@
 
 ### Changed
 - The GraphQL scalar type for `thumbnails` is now named `VideoPickerArrayType`, so add it to any code-generator scalar mappings.
+- Pasting a public video URL into a Video Picker field now shows its preview when the field has no connected source.
 - Template pages with many generic embeds now look up each player’s host once per page instead of several times per video.
 
 ### Fixed

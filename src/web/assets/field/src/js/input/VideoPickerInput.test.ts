@@ -80,8 +80,9 @@ it('does not end loading when an older duplicate lookup finishes first', async (
     expect(input.currentVideo.title).toBe('Refreshed metadata');
 });
 
-it('resolves a custom provider URL when the editor commits the input', async () => {
+it.each([0, 1])('resolves a custom provider URL when the editor commits the input (%i usable sources)', async (sourceCount) => {
     const { input, requests } = fixture();
+    input.settings.sourceCount = sourceCount;
     const url = 'https://videos.example.com/watch/custom-123';
     input.setPostedUrl(url);
     input.commitVideoFetch();
@@ -139,7 +140,7 @@ it.each([true, false])('offers explorer previews only when the field shows previ
 
 it.each([
     { state: 'the preview is hidden', sourceCount: 1, showPreview: false, errors: {} },
-    { state: 'sources are unavailable', sourceCount: 0, showPreview: true, errors: {} },
+    { state: 'sources are unavailable', sourceCount: 0, showPreview: true, errors: { url: ['Unable to find the video.'] } },
     { state: 'the preview has an error', sourceCount: 1, showPreview: true, errors: { url: ['Unavailable'] } },
 ])('allows clearing browse-only selections when $state', ({ sourceCount, showPreview, errors }) => {
     const { input } = fixture();
@@ -190,13 +191,13 @@ function element(): any {
     return el;
 }
 
-function mountField(disabled: boolean) {
+function mountField(disabled: boolean, settings: Record<string, unknown> = {}) {
     vi.stubGlobal('Craft', { t: (_category: string, message: string) => message });
     vi.stubGlobal('document', { createElement: element, createTextNode: (text: string) => ({ textContent: text }) });
     const url = 'https://vimeo.com/1';
     const valueInput = { value: url, disabled, dispatchEvent: vi.fn() };
     const root = Object.assign(element(), {
-        getAttribute: () => JSON.stringify({ sourceCount: 1, showExplorer: true, showPreview: true, value: { url, title: 'Selected' } }),
+        getAttribute: () => JSON.stringify({ sourceCount: 1, showExplorer: true, showPreview: true, value: { url, title: 'Selected' }, ...settings }),
         querySelector: () => valueInput,
         closest: () => null,
     });
@@ -228,4 +229,24 @@ it('keeps the editing controls on an editable field', () => {
     expect(urlInput.attributes).not.toHaveProperty('disabled');
     expect(Object.keys(urlInput.listeners)).toContain('input');
     expect(labels).toEqual(expect.arrayContaining(['Open video', 'Refresh', 'Remove']));
+});
+
+it('previews a public video when the field has no usable source', () => {
+    const { all, labels } = mountField(false, { sourceCount: 0, sourceWarning: 'Connect a source' });
+    expect(all.some((node) => node.className === 'vp-source-warning')).toBe(false);
+    expect(labels).toEqual(expect.arrayContaining(['Open video', 'Refresh', 'Remove']));
+});
+
+it('explains a failed lookup and the missing source together', () => {
+    const value = { url: 'https://vimeo.com/1', errors: { url: ['Unable to find the video.'] } };
+    const { all, labels } = mountField(false, { sourceCount: 0, sourceWarning: 'Connect a source', value });
+    const warning = all.find((node) => node.className === 'vp-source-warning');
+    expect(all.some((node) => node.textContent === 'Unable to find the video.')).toBe(true);
+    expect(warning?.innerHTML).toContain('Connect a source');
+    expect(labels).not.toContain('Open video');
+});
+
+it('keeps the source warning until a video is entered', () => {
+    const { all } = mountField(false, { sourceCount: 0, sourceWarning: 'Connect a source', value: null });
+    expect(all.some((node) => node.className === 'vp-source-warning')).toBe(true);
 });

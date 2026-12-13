@@ -418,8 +418,7 @@ export class VideoPickerInput {
         this.syncBusyState();
 
         const errors = this.collectErrors();
-        const hasPreview = this.hasSources() && !this.loadingVideo && errors.length === 0
-            && this.currentVideo && this.enablePreview;
+        const hasPreview = !this.loadingVideo && errors.length === 0 && this.currentVideo && this.enablePreview;
 
         // Browse-only inputs cannot be emptied by typing. Keep a clear action
         // available when no preview card can supply its normal Remove button.
@@ -427,15 +426,6 @@ export class VideoPickerInput {
             const remove = this.createRemoveButton();
             remove.textContent = Craft.t('video-picker', 'Remove');
             this.previewHost.appendChild(remove);
-        }
-
-        if (!this.hasSources()) {
-            const warning = document.createElement('div');
-            warning.className = 'vp-source-warning';
-            warning.setAttribute('role', 'status');
-            warning.innerHTML = `<span class="warning with-icon">${this.settings.sourceWarning ?? ''}</span>`;
-            this.previewHost.appendChild(warning);
-            return;
         }
 
         if (this.loadingVideo) {
@@ -465,6 +455,19 @@ export class VideoPickerInput {
             }
 
             this.previewHost.appendChild(errWrap);
+        }
+
+        // Public video URLs resolve without a source, so only warn while there's no video to show. After a failed
+        // lookup, the missing source is the likely reason.
+        if (!this.hasSources() && (errors.length || !this.currentVideo)) {
+            const warning = document.createElement('div');
+            warning.className = 'vp-source-warning';
+            warning.setAttribute('role', 'status');
+            warning.innerHTML = `<span class="warning with-icon">${this.settings.sourceWarning ?? ''}</span>`;
+            this.previewHost.appendChild(warning);
+        }
+
+        if (errors.length) {
             return;
         }
 
@@ -713,7 +716,7 @@ export class VideoPickerInput {
 
     private fetchVideo(refresh = false): void {
         // Without Explore videos the request is refused. A pasted URL still resolves on save.
-        if (!this.hasSources() || !this.allowLookup) {
+        if (!this.allowLookup) {
             return;
         }
 
