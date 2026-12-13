@@ -38,6 +38,7 @@
 - Fixed the Provider Search Cache Duration setting only applying to YouTube searches. Searches for every provider now use it.
 - Fixed changes made by a `beforeSaveSource` event listener not being saved when the source was saved by a user without permission to manage source credentials.
 - Fixed turning off Show Controls not hiding the player controls for Mux videos.
+- Fixed the Videos Per Page, Minimum Duration and Maximum Duration field settings saving a different number when a value was entered with a comma, such as “1,800” saving as 1.
 - Fixed some field and video explorer text, including play counts, the Private badge, durations and screen-reader announcements, not being translated in the control panel.
 - Fixed embedded players failing to load when Craft’s `translationDebugOutput` setting is enabled.
 - Fixed Wistia images and documents appearing in the video explorer and being accepted as videos.
