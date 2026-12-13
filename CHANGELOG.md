@@ -15,6 +15,8 @@
 - Fixed YouTube live stream URLs, watch URLs where `v` isn’t the first parameter, Privacy Enhanced (`youtube-nocookie.com`) embed URLs and Vimeo showcase URLs not resolving through their source.
 - Fixed videos entered with a URL other than the provider’s own, such as a YouTube `watch?v=` URL, being fetched again on every request and becoming unavailable when the provider request failed.
 - Fixed Dailymotion sources disconnecting when their Channel Username was changed, which left saved Dailymotion videos unavailable until the source was connected again.
+- Fixed saved videos from Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video and Wistia sources disappearing from the site as soon as the source needed connecting again, such as after an API key change. They now stay until their Video Cache Duration runs out.
+- Fixed private videos in Video Picker fields being requested from the provider every time they were read, and disappearing when it couldn’t be reached. Fields that can use every source for the provider now use the saved copy.
 - Fixed GraphQL `thumbnails` on Video Picker fields returning a JSON string when Vizy is installed, and an error when Craft’s `lazyGqlTypes` setting is enabled.
 - Fixed Browse videos failing on MySQL for sources with several hundred playlists or folders.
 - Fixed generic embeds losing their URL, image and provider links, and failing in Dev Mode, when Laminas Diactoros is installed by another package.

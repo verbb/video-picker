@@ -92,11 +92,14 @@ it('backs off after a private field video fails to revalidate, without serving t
     AdminUser::login();
     $suffix = bin2hex(random_bytes(4));
     $field = privateBackoffField('privateBackoff' . $suffix);
-    $source = null;
+    $otherField = privateBackoffField('privateOther' . $suffix);
+    $source = $other = null;
 
     try {
         Craft::$app->getCache()->flush();
         $source = privateBackoffSource('privateBackoff' . $suffix, $field);
+        // A source this field can't use keeps its private videos checked on every read.
+        $other = privateBackoffSource('privateOther' . $suffix, $otherField);
         expect(privateBackoffRead($field)->private)->toBeTrue();
 
         privateBackoffSetFail($source, true);
@@ -121,7 +124,7 @@ it('backs off after a private field video fails to revalidate, without serving t
             ->and($video->title)->toBe('Private video')
             ->and(PrivateBackoffVimeo::$calls)->toBe(3);
     } finally {
-        privateBackoffCleanup([$source], [$field]);
+        privateBackoffCleanup([$source, $other], [$field, $otherField]);
     }
 });
 

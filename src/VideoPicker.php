@@ -39,7 +39,7 @@ class VideoPicker extends Plugin
     // =========================================================================
 
     public bool $hasCpSettings = true;
-    public string $schemaVersion = '1.1.5';
+    public string $schemaVersion = '1.1.6';
 
 
     // Public Methods

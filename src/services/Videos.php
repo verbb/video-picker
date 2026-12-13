@@ -2,6 +2,7 @@
 namespace verbb\videopicker\services;
 
 use verbb\videopicker\VideoPicker;
+use verbb\videopicker\base\CredentialsSource;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\helpers\EmbedImagesExtractor;
@@ -91,7 +92,7 @@ class Videos extends Component
                 return $this->_videosByUrl[$memoKey] = $this->_getGenericVideoByUrl($videoUrl, $clearCache, $field);
             }
 
-            return $this->_videosByUrl[$memoKey] = null;
+            return $this->_videosByUrl[$memoKey] = $clearCache ? null : $this->_getLapsedSourceVideo($videoUrl, $field);
         }
 
         // Aliases may have no exact snapshot row, but Refresh must bypass provider caches.
@@ -160,7 +161,10 @@ class Videos extends Component
                     ? implode(' ', $fresh->getFirstErrors())
                     : Craft::t('video-picker', 'Unable to refresh video metadata.');
 
-                $this->_markRevalidateFailure($record, $status, $error);
+                // A failure from a field that can't use the row says nothing about it for fields that can.
+                if (!$field instanceof VideoPickerField || $this->_canFieldUseSnapshot($previous, $videoUrl, $field)) {
+                    $this->_markRevalidateFailure($record, $status, $error);
+                }
 
                 // Private rows are account-sensitive — do not hand another source's
                 // snapshot to this field when live revalidate failed.
@@ -193,16 +197,17 @@ class Videos extends Component
             } else {
                 $video = $this->_videoFromRecord($record);
 
+                // Check before the snapshot is given the handle of a source this field can use.
+                $fieldScopedPrivate = $field instanceof VideoPickerField && !$this->_canFieldUseSnapshot($video, $videoUrl, $field);
+
                 if ($field instanceof VideoPickerField) {
                     $video->sourceHandle = $this->_preferredSourceHandle($compatible, $video->sourceHandle);
                 } else {
                     $this->_rebindTemplateSnapshot($video, $allowedSources, $videoUrl);
                 }
 
-                $fieldScopedPrivate = $field instanceof VideoPickerField && $video->private;
-
-                // Public + fresh: shared URL cache is fine. Private + field-scoped:
-                // always revalidate with this field's sources (account trust boundary).
+                // Fresh: shared URL cache is fine. A private snapshot that may belong to an account
+                // this field can't use always revalidates with this field's sources (account trust boundary).
                 if (!$this->_recordIsExpired($record) && !$fieldScopedPrivate) {
                     return $this->_videosByUrl[$memoKey] = $video;
                 }
@@ -255,8 +260,6 @@ class Videos extends Component
                     ? implode(' ', $fresh->getFirstErrors())
                     : Craft::t('video-picker', 'Unable to refresh video metadata.');
 
-                $this->_markRevalidateFailure($record, $status, $error);
-
                 if ($fieldScopedPrivate) {
                     Craft::$app->getCache()->set(
                         $privateBackoffKey,
@@ -266,6 +269,8 @@ class Videos extends Component
 
                     return $this->_videosByUrl[$memoKey] = $this->_privateCacheMiss($videoUrl, $error, $status);
                 }
+
+                $this->_markRevalidateFailure($record, $status, $error);
 
                 $video->cacheStatus = $status;
                 $video->cacheError = $error;
@@ -307,8 +312,7 @@ class Videos extends Component
             }
 
             $now = new DateTime();
-            $ttl = max(3600, (int)VideoPicker::$plugin->getSettings()->videoCacheDuration);
-            $expires = (clone $now)->add(new DateInterval('PT' . $ttl . 'S'));
+            $expires = (clone $now)->add(new DateInterval('PT' . $this->_getCacheDuration() . 'S'));
 
             $record->setAttributes([
                 'videoId' => $video->id ?? $video->url,
@@ -426,9 +430,9 @@ class Videos extends Component
 
     /**
      * Update source references without treating a rename as a metadata refresh. A null handle leaves the snapshots
-     * without a source, for a source that has changed to another provider.
+     * without a source, for a source that has changed to another provider. `$privateOnly` skips public videos.
      */
-    public function renameSourceHandle(string $previousHandle, ?string $handle): void
+    public function renameSourceHandle(string $previousHandle, ?string $handle, bool $privateOnly = false): void
     {
         $query = VideoRecord::find()
             ->select(['id', 'data'])
@@ -440,7 +444,7 @@ class Videos extends Component
             foreach ($rows as $row) {
                 $data = Json::decode($row['data']);
 
-                if (($data['sourceHandle'] ?? null) !== $previousHandle) {
+                if (($data['sourceHandle'] ?? null) !== $previousHandle || ($privateOnly && !($data['private'] ?? false))) {
                     continue;
                 }
 
@@ -878,6 +882,66 @@ class Videos extends Component
     }
 
     /**
+     * Whether a field can use a saved snapshot without asking the provider. Rows are shared by URL, so a private one
+     * can hold metadata from an account this field has no access to. It's only safe when a source the field can use
+     * saved it, and no source that could supply the video is kept from the field.
+     */
+    private function _canFieldUseSnapshot(Video $snapshot, string $videoUrl, VideoPickerField $field): bool
+    {
+        if (!$snapshot->private) {
+            return true;
+        }
+
+        $sources = VideoPicker::$plugin->getSources();
+        $getHandles = static fn(array $sources) => array_map(static fn(SourceInterface $source) => $source->handle, $sources);
+        $allowed = $getHandles($this->_compatibleSourcesForUrl($sources->getSourcesForField($field, false), $videoUrl));
+        $enabled = $getHandles($this->_compatibleSourcesForUrl($sources->getAllEnabledSources(), $videoUrl));
+
+        return in_array($snapshot->sourceHandle, $allowed, true) && !array_diff($enabled, $allowed);
+    }
+
+    /**
+     * The unexpired snapshot for a video whose credentials source has lost its connected status, such as after an API
+     * key is rotated. Browsing, refreshing and new lookups still need the source connected again.
+     */
+    private function _getLapsedSourceVideo(string $videoUrl, VideoPickerField $field): ?Video
+    {
+        $sources = array_values(array_filter(
+            $this->_compatibleSourcesForUrl(VideoPicker::$plugin->getSources()->getSourcesForField($field, false), $videoUrl),
+            static fn(SourceInterface $source) => $source instanceof CredentialsSource,
+        ));
+
+        if (!$sources) {
+            return null;
+        }
+
+        $record = VideoRecord::findOne(['videoUrl' => $videoUrl]);
+
+        if ($record && $this->_videoFromRecord($record)->generic) {
+            $record = null;
+        }
+
+        $record ??= $this->_findAliasRecord($videoUrl, $sources);
+
+        // Go by when the video was last fetched, as a failed refresh shortens `expiresAt` to retry sooner.
+        $fetchedAt = $record ? DateTimeHelper::toDateTime($record->fetchedAt) : false;
+
+        if (!$fetchedAt || $fetchedAt->getTimestamp() + $this->_getCacheDuration() <= time()) {
+            return null;
+        }
+
+        $video = $this->_videoFromRecord($record);
+
+        if (!$this->_canFieldUseSnapshot($video, $videoUrl, $field)) {
+            return null;
+        }
+
+        $video->sourceHandle = $this->_preferredSourceHandle($sources, $video->sourceHandle);
+
+        return $video;
+    }
+
+    /**
      * Field-scoped miss for a private shared-cache row — URL only, no foreign metadata.
      */
     private function _privateCacheMiss(string $videoUrl, string $error, string $status): Video
@@ -902,6 +966,11 @@ class Videos extends Component
         sort($handles);
 
         return 'video-picker:private-backoff:' . md5(Json::encode([$record->id, $handles]));
+    }
+
+    private function _getCacheDuration(): int
+    {
+        return max(3600, (int)VideoPicker::$plugin->getSettings()->videoCacheDuration);
     }
 
     private function _recordIsExpired(VideoRecord $record): bool

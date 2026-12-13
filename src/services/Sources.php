@@ -334,6 +334,12 @@ class Sources extends Component
                 VideoPicker::$plugin->getVideos()->renameSourceHandle($previousHandle, null);
             }
 
+            if (!$isNewSource && ($previousSettings['fields'] ?? null) != ($settings['fields'] ?? null)) {
+                // The source may have saved private videos with another account, for fields that could use it then.
+                // Without a source, they're checked with the provider again before any other field can show them.
+                VideoPicker::$plugin->getVideos()->renameSourceHandle($previousHandle, null, true);
+            }
+
             if (!$isNewSource && $previousHandle !== $source->handle) {
                 VideoPicker::$plugin->getVideos()->renameSourceHandle($previousHandle, $source->handle);
             }

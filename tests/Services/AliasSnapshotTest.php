@@ -163,15 +163,17 @@ it('revalidates private snapshots found through another URL in a field', functio
     $suffix = bin2hex(random_bytes(4));
     $field = new VideoPickerField(['name' => 'Alias private', 'handle' => 'aliasPrivate' . $suffix]);
     expect(Craft::$app->getFields()->saveField($field))->toBeTrue();
-    $source = null;
+    $source = $other = null;
 
     try {
         $source = aliasSnapshotSource($suffix, ['fields' => [$field->uid]]);
+        // The row could have come from a source this field can't use.
+        $other = aliasSnapshotSource('other' . $suffix, ['fields' => []]);
         AliasSnapshotYouTube::$private = true;
         Craft::$app->getCache()->flush();
         expect((new Videos())->getVideoByUrl(ALIAS_SNAPSHOT_CANONICAL, false, $field)->private)->toBeTrue();
 
-        // Private rows always go back to the field's own sources, whichever URL found them.
+        // Those private rows go back to the field's own sources, whichever URL found them.
         $video = (new Videos())->getVideoByUrl(ALIAS_SNAPSHOT_WATCH, false, $field);
         expect($video->title)->toBe('Launch video')
             ->and(AliasSnapshotYouTube::$requests)->toBe(2);
@@ -183,6 +185,10 @@ it('revalidates private snapshots found through another URL in a field', functio
             ->and($failed->url)->toBe(ALIAS_SNAPSHOT_WATCH)
             ->and(AliasSnapshotYouTube::$requests)->toBe(3);
     } finally {
+        if ($other?->id) {
+            VideoPicker::$plugin->getSources()->deleteSource($other);
+        }
+
         aliasSnapshotCleanup($source, $field);
     }
 });
