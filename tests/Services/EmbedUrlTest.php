@@ -159,3 +159,32 @@ it('preserves a previously sandboxed non-iframe widget in cache', function() {
         Craft::$app->getCache()->delete($cacheKey);
     }
 });
+
+it('checks each player host once for repeated reads of cached embeds', function() {
+    $videos = new class extends Videos {
+        public array $checked = [];
+
+        protected function assertPlayerUrlAllowed(string $url): void
+        {
+            $this->checked[] = $url;
+
+            parent::assertPlayerUrlAllowed($url);
+        }
+
+        public function getEmbedData(string $url): array
+        {
+            return ['url' => $url, 'code' => '<iframe src="' . $url . '"></iframe>'];
+        }
+    };
+
+    foreach (['https://93.184.216.34/one', 'https://93.184.216.34/two', 'https://93.184.216.34/one', 'http://127.0.0.1/a', 'http://127.0.0.1/b'] as $url) {
+        $html = $videos->getEmbedHtml($url);
+
+        // A host that was refused stays refused, and one that was allowed keeps its own path.
+        expect($html)->toBe(str_contains($url, '127.0.0.1') ? '' : '<iframe src="' . $url . '"></iframe>');
+    }
+
+    // The scheme is part of the check, so an allowed host doesn't allow other schemes on it.
+    expect($videos->getEmbedHtml('ftp://93.184.216.34/one'))->toBe('')
+        ->and($videos->checked)->toBe(['https://93.184.216.34/one', 'http://127.0.0.1/a', 'ftp://93.184.216.34/one']);
+});

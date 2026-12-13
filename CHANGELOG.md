@@ -4,6 +4,7 @@
 
 ### Changed
 - The GraphQL scalar type for `thumbnails` is now named `VideoPickerArrayType`, so add it to any code-generator scalar mappings.
+- Template pages with many generic embeds now look up each player’s host once per page instead of several times per video.
 
 ### Fixed
 - Fixed video URLs that differ only in letter case saving the wrong video on MySQL and MariaDB.

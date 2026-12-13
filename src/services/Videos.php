@@ -66,6 +66,9 @@ class Videos extends Component
     /** Request-local memo for normalization and repeated lookups. */
     private array $_videosByUrl = [];
 
+    /** Request-local results of the player host check, which looks the host up in DNS. */
+    private array $_allowedPlayerHosts = [];
+
 
     // Public Methods
     // =========================================================================
@@ -608,6 +611,15 @@ class Videos extends Component
     }
 
 
+    // Protected Methods
+    // =========================================================================
+
+    protected function assertPlayerUrlAllowed(string $url): void
+    {
+        EmbedUrl::assertAllowed($url);
+    }
+
+
     // Private Methods
     // =========================================================================
 
@@ -740,12 +752,31 @@ class Videos extends Component
             }
 
             $resolved = (string)$uri;
-            EmbedUrl::assertAllowed($resolved);
 
-            return $resolved;
+            return $this->_isPlayerHostAllowed($resolved) ? $resolved : null;
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * The result only depends on the scheme and host, and a page can read many cached embeds from one player host.
+     * This is only for iframe URLs. Requests to a host always check it again and pin the addresses it resolved to.
+     */
+    private function _isPlayerHostAllowed(string $url): bool
+    {
+        $key = strtolower(parse_url($url, PHP_URL_SCHEME) . '://' . parse_url($url, PHP_URL_HOST));
+
+        if (!array_key_exists($key, $this->_allowedPlayerHosts)) {
+            try {
+                $this->assertPlayerUrlAllowed($url);
+                $this->_allowedPlayerHosts[$key] = true;
+            } catch (Throwable) {
+                $this->_allowedPlayerHosts[$key] = false;
+            }
+        }
+
+        return $this->_allowedPlayerHosts[$key];
     }
 
     private function _embedCacheKey(string $url, Settings $settings): string
