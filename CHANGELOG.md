@@ -7,7 +7,7 @@
 - Pasting a public video URL into a Video Picker field now shows its preview when the field has no connected source.
 - Template pages with many generic embeds now look up each player’s host once per page instead of several times per video.
 - Updating now adds Auth’s new index to its token table, so finding a connected account’s token stays fast on sites with many stored tokens.
-- Update the minimum Auth requirement to `2.1.1`.
+- Update the minimum Auth requirement to `2.2.0`.
 
 ### Fixed
 - Fixed video URLs that differ only in letter case saving the wrong video on MySQL and MariaDB.
