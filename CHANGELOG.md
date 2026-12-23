@@ -9,6 +9,8 @@
 - Fixed Vimeo URLs that include a privacy hash for a public video, such as player URLs from Vimeo’s embed code, being fetched again on every request and becoming unavailable when the provider request failed, instead of using their cached copy.
 - Fixed Video Picker field values saved as a short link or Vimeo custom URL becoming unavailable when the link’s page couldn’t be fetched, instead of using the video’s cached copy.
 - Fixed Sprout Video page URLs that differ slightly from the saved one, such as with `http://` or a tracking parameter, not using or clearing the saved copy.
+- Fixed an error where a video with a long description, in a script such as Cyrillic or Japanese, couldn’t be saved or displayed on MySQL and MariaDB.
+- Fixed an error when updating from a version before 2.3.0 on MySQL and MariaDB, for sites with a saved private video that has a long description in a script such as Cyrillic or Japanese.
 - Fixed generic embed pages that answered with an error status, such as during an outage or a rate limit, being cached for the Embed Cache Duration, so the video stayed unavailable for up to an hour after the page recovered. They’re now looked up again after the Embed Error Cache Duration.
 - Fixed failed generic embed lookups requesting the provider’s oEmbed endpoint up to 16 times.
 - Fixed generic embeds of URLs that redirect, such as `youtu.be` and Bilibili `b23.tv` share links, being read as if the page was at the URL entered, which lost Bilibili players, YouTube start times and full-size thumbnails, and could give thumbnails on the wrong host or an `http` player. Short links that lead to a provider with an enabled source now also resolve through that source in more cases.

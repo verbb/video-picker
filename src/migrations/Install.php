@@ -54,7 +54,7 @@ class Install extends Migration
             'videoId' => $this->string()->notNull(),
             // Video IDs in URLs are case-sensitive, but MySQL's default collations aren't.
             'videoUrl' => $this->db->getIsMysql() ? 'varchar(255) BINARY NOT NULL' : $this->string()->notNull(),
-            'data' => $this->text(),
+            'data' => $this->mediumText(),
             'dataVersion' => $this->smallInteger()->notNull()->defaultValue(0),
             'fetchedAt' => $this->dateTime()->null(),
             'expiresAt' => $this->dateTime()->null(),
