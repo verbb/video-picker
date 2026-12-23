@@ -10,6 +10,7 @@ use verbb\auth\base\CredentialsProviderTrait;
 use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\helpers\SourceSecurity;
 
+use GuzzleHttp\Client;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
@@ -97,6 +98,11 @@ abstract class CredentialsSource extends Source implements CredentialSourceInter
         }
     }
 
+    public function getCredentialsProvider(): Client
+    {
+        return Craft::createGuzzleClient($this->withDefaultTimeouts($this->getCredentialsProviderConfig()));
+    }
+
     /**
      * Decode JSON API responses for parity with OAuth `request()` return shape.
      */
@@ -129,6 +135,23 @@ abstract class CredentialsSource extends Source implements CredentialSourceInter
 
     // Protected Methods
     // =========================================================================
+
+    /**
+     * Add this plugin's timeouts to a provider client's config, unless the config or `config/guzzle.php` sets its own.
+     */
+    protected function withDefaultTimeouts(array $config = []): array
+    {
+        // Saved videos refresh while the page that shows them renders, so a stalled provider API must fail within
+        // seconds for the saved copy and the revalidate backoff to take over. Craft's client ignores a `guzzle.php`
+        // that returns a closure, so the defaults apply then too.
+        $guzzleConfig = Craft::$app->getConfig()->getConfigFromFile('guzzle');
+        $chosen = array_merge(is_array($guzzleConfig) ? $guzzleConfig : [], $config);
+
+        // `timeout` bounds connecting too, so a longer one chosen for a slow connection isn't cut short.
+        $defaults = array_key_exists('timeout', $chosen) ? [] : ['timeout' => 8, 'connect_timeout' => 5];
+
+        return array_merge(array_diff_key($defaults, $chosen), $config);
+    }
 
     /**
      * Lightweight API ping used by CP Refresh (Formie check-connection pattern).

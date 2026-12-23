@@ -290,7 +290,7 @@ class Dailymotion extends CredentialsSource
         }
 
         try {
-            $client = Craft::createGuzzleClient(['timeout' => 30]);
+            $client = Craft::createGuzzleClient($this->withDefaultTimeouts());
             $response = $client->post(self::OAUTH_TOKEN_URL, [
                 'allow_redirects' => false,
                 'form_params' => [

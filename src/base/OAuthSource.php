@@ -14,7 +14,9 @@ abstract class OAuthSource extends Source implements CredentialSourceInterface, 
     // Traits
     // =========================================================================
 
-    use OAuthProviderTrait;
+    use OAuthProviderTrait {
+        getOAuthProviderConfig as authOAuthProviderConfig;
+    }
 
 
     // Static Methods
@@ -94,6 +96,18 @@ abstract class OAuthSource extends Source implements CredentialSourceInterface, 
     public function supportsSearch(): bool
     {
         return true;
+    }
+
+    public function getOAuthProviderConfig(): array
+    {
+        // Saved videos refresh while the page that shows them renders, so a stalled provider API must fail within
+        // seconds for the saved copy and the revalidate backoff to take over. League's client only accepts `timeout`,
+        // which also bounds connecting. A timeout in `config/guzzle.php` or the source's own `config` still applies.
+        // Auth's client ignores a file that returns a closure, so the default applies then too.
+        $guzzleConfig = Craft::$app->getConfig()->getConfigFromFile('guzzle');
+        $timeout = is_array($guzzleConfig) ? ($guzzleConfig['timeout'] ?? 8) : 8;
+
+        return array_merge(['timeout' => $timeout], $this->authOAuthProviderConfig());
     }
 
     public function getRedirectUri(): ?string
