@@ -23,6 +23,7 @@
 - Fixed **Clear Source Cache** in **Utilities → Video Picker** showing a “Request missing required body param” error when no sources exist.
 - Fixed keyboard focus being lost after pressing Refresh or Remove on the selected video in a Video Picker field.
 - Fixed keyboard focus being lost after pressing Load More in the video explorer.
+- Fixed keyboard focus being lost after choosing a collection or switching source in the video explorer.
 - Fixed element index, relation field and card thumbnails from Video Picker fields always loading YouTube and Vimeo’s 640px image, instead of the smallest stored size that fills the thumbnail.
 - Fixed connecting a YouTube or Vimeo source signing you out of the control panel when `sameSiteCookieValue` is set to `Strict`.
 - Fixed the YouTube and Vimeo Redirect URI on multi-site installs using headless mode or an empty `cpTrigger` including a `site` parameter that changed with the user’s site permissions and the site selected in the control panel. If you registered a Redirect URI ending in `site=…` with Google or Vimeo, update it to the **Redirect URI** now shown on the source before reconnecting.

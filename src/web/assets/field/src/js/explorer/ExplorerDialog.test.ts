@@ -92,6 +92,88 @@ it('ignores requests that finish after the explorer closes', async () => {
     expect(dialog.render).not.toHaveBeenCalled();
 });
 
+// Just enough of a page for the sidebar: as in a browser, focus falls back to the body when the focused node is removed.
+function sidebarPage() {
+    let focused: any = null;
+    const element = (tag: string): any => {
+        const el: any = {
+            tag, className: '', children: [], parent: null, attributes: {}, listeners: {},
+            get isConnected() { return el === body || Boolean(el.parent?.isConnected); },
+            classList: { add: vi.fn(), toggle: vi.fn(), contains: (name: string) => el.className === name },
+            setAttribute: (name: string, value: string) => { el.attributes[name] = value; },
+            removeAttribute: (name: string) => { delete el.attributes[name]; },
+            addEventListener: (type: string, listener: unknown) => { el.listeners[type] = listener; },
+            append: (...nodes: any[]) => nodes.forEach((node) => { node.parent = el; el.children.push(node); }),
+            appendChild: (node: any) => el.append(node),
+            replaceChildren: () => { el.children.forEach((node: any) => { node.parent = null; }); el.children = []; },
+            replaceWith: (node: any) => {
+                el.parent.children[el.parent.children.indexOf(el)] = node;
+                node.parent = el.parent;
+                el.parent = null;
+            },
+            focus: () => { focused = el; },
+            all: (match: (node: any) => boolean): any[] => el.children.flatMap((node: any) => [
+                ...(match(node) ? [node] : []), ...(node.all?.(match) ?? []),
+            ]),
+            querySelector: (selector: string) => el.all((node: any) => node.tag === selector || `.${node.className}` === selector)[0] ?? null,
+        };
+        return el;
+    };
+    const body = element('body');
+    vi.stubGlobal('document', {
+        createElement: element,
+        createTextNode: (text: string) => ({ text }),
+        get activeElement() { return focused?.isConnected ? focused : body; },
+    });
+    return body;
+}
+
+function openSidebar() {
+    const { dialog, requests } = fixture();
+    Object.assign(Craft, { t: (_category: string, message: string) => message });
+    const collection = (method: string) => ({ name: method, method, options: { id: method } });
+    const sources = [
+        { handle: 'first', name: 'First', supportsSearch: false, sections: [{ name: 'Library', collections: [collection('uploads'), collection('likes')] }] },
+        { handle: 'second', name: 'Second', supportsSearch: false, sections: [] },
+    ];
+    const bodyEl = sidebarPage();
+    delete dialog.render;
+    Object.assign(dialog, {
+        bodyEl, sources, currentSource: sources[0], currentCollection: sources[0].sections[0].collections[0],
+        footerSelect: { toggleAttribute: vi.fn() }, renderVideoResults: vi.fn(),
+        debouncedFetchVideos: Object.assign(() => dialog.fetchVideos(), { cancel: vi.fn() }),
+    });
+    dialog.render();
+    return { bodyEl, requests, collection, links: () => bodyEl.all((node: any) => node.tag === 'a') };
+}
+
+it('keeps focus on the chosen collection while its videos load', async () => {
+    const { links, requests } = openSidebar();
+    const likes = links()[1];
+    likes.focus();
+    likes.listeners.click({ preventDefault: vi.fn() });
+    expect(document.activeElement === likes).toBe(true);
+    await settle(requests[0], { videos: [], nextPage: null });
+    expect(document.activeElement === likes).toBe(true);
+    expect(links().map((link: any) => link.attributes['aria-current'])).toEqual([undefined, 'true']);
+});
+
+it('keeps focus on the source select while the chosen source loads', async () => {
+    const { bodyEl, links, requests, collection } = openSidebar();
+    const select = bodyEl.querySelector('pk-select');
+    select.focus();
+    select.value = 'second';
+    select.listeners['pk-change']();
+    expect(document.activeElement === select).toBe(true);
+    expect(links()).toEqual([]);
+    await settle(requests[0], [{ handle: 'second', name: 'Second', supportsSearch: false, sections: [{ name: 'Library', collections: [collection('folder')] }] }]);
+    await settle(requests[1], { videos: [], nextPage: null });
+    expect(document.activeElement === select).toBe(true);
+    // The rest of the explorer still follows the source.
+    expect(links().map((link: any) => [link.children[0].text, link.attributes['aria-current']])).toEqual([['folder', 'true']]);
+    expect(bodyEl.all((node: any) => node.className === 'vp-explorer-main')).toHaveLength(1);
+});
+
 it('refreshes the displayed search in the selected collection', async () => {
     const { dialog, requests } = fixture();
     const collection = { name: 'My playlist', method: 'playlist', options: { id: 'chosen' } };

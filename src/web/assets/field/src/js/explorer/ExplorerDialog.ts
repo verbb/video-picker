@@ -698,6 +698,18 @@ export class ExplorerDialog {
             return;
         }
 
+        const sidebar = this.bodyEl.querySelector('.vp-explorer-sidebar');
+
+        // Loading the source list clears the sidebar, so a sidebar still here lists the current sources. Keep its source
+        // select, which has keyboard focus while switching source, and rebuild what depends on the source.
+        if (sidebar && this.mainEl && !this.loadingSources && !this.sourcesError) {
+            this.renderedSource = this.currentSource;
+            this.renderedCollection = this.currentCollection;
+            sidebar.querySelector('nav')?.replaceWith(this.buildCollections());
+            this.mainEl.replaceWith(this.buildMain());
+            return;
+        }
+
         this.bodyEl.replaceChildren();
 
         if (this.loadingSources) {
@@ -837,10 +849,28 @@ export class ExplorerDialog {
         });
 
         selectWrap.appendChild(select);
-        sidebar.appendChild(selectWrap);
+        sidebar.append(selectWrap, this.buildCollections());
 
+        return sidebar;
+    }
+
+    private buildCollections(): HTMLElement {
         const nav = document.createElement('nav');
         const list = document.createElement('ul');
+        const links = new Map<HTMLAnchorElement, Collection>();
+
+        const syncSelection = (): void => {
+            links.forEach((collection, link) => {
+                const selected = this.isCollectionSelected(collection);
+                link.classList.toggle('sel', selected);
+
+                if (selected) {
+                    link.setAttribute('aria-current', 'true');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+            });
+        };
 
         if (this.currentSource) {
             for (const section of this.currentSource.sections ?? []) {
@@ -855,11 +885,7 @@ export class ExplorerDialog {
                     const li = document.createElement('li');
                     const a = document.createElement('a');
                     a.href = '#';
-
-                    if (this.isCollectionSelected(collection)) {
-                        a.classList.add('sel');
-                        a.setAttribute('aria-current', 'true');
-                    }
+                    links.set(a, collection);
 
                     if (collection.icon) {
                         a.appendChild(createCollectionIcon(collection.icon));
@@ -878,7 +904,10 @@ export class ExplorerDialog {
                         if (this.searchInput) {
                             this.searchInput.value = '';
                         }
-                        this.render();
+                        // Move the selection in place, so the chosen link keeps keyboard focus.
+                        syncSelection();
+                        this.renderedCollection = this.currentCollection;
+                        this.render(true);
                         this.debouncedFetchVideos();
                     });
                     li.appendChild(a);
@@ -887,10 +916,10 @@ export class ExplorerDialog {
             }
         }
 
+        syncSelection();
         nav.appendChild(list);
-        sidebar.appendChild(nav);
 
-        return sidebar;
+        return nav;
     }
 
     /** Update selection chrome in place so the scroll position survives a card click. */
