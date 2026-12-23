@@ -8,6 +8,7 @@
 - **Disconnect** on YouTube and Vimeo sources now asks for confirmation.
 - Saving a connected YouTube or Vimeo source with a different client ID now says that it needs to be disconnected and connected again.
 - Browse videos and its search no longer list videos that failed to upload or process on Bunny Stream, Cloudflare Stream and Mux.
+- Previews in Video Picker fields and Browse videos now have a close button on touch screens.
 - Dailymotion embed and player URLs, such as `geo.dailymotion.com/player.html?video=…`, now resolve through a Dailymotion source.
 - The JavaScript stack trace for a failed request in Browse videos is now only shown in Dev Mode.
 

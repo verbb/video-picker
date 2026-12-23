@@ -839,6 +839,28 @@ a.vp-single-video-meta-author:hover {
     border: 0;
 }
 
+.vp-preview-close {
+    display: none;
+}
+
+/* Touch: the close button sits above the player, so it doesn't cover the provider's own controls. */
+@media (pointer: coarse) {
+    .vp-preview-close {
+        --pk-btn-height: 2.75rem;
+        --pk-btn-icon-size: 1.25rem;
+        position: absolute;
+        top: 0;
+        inset-inline-end: 0;
+        z-index: 1;
+        display: block;
+        color: #fff;
+    }
+
+    .vp-preview-embed {
+        top: 2.75rem;
+    }
+}
+
 /* Drop non-essential motion when the user prefers reduced motion (A13). */
 @media (prefers-reduced-motion: reduce) {
     .vp-video-thumb.is-selected,

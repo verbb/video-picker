@@ -53,6 +53,22 @@ export class PreviewDialog {
             body.appendChild(embed);
         }
 
+        // Only shown on touch screens, where the player leaves little around it to tap and there's no Escape key.
+        const close = document.createElement('pk-button');
+        close.className = 'vp-preview-close';
+        close.setAttribute('variant', 'none');
+        close.setAttribute('title', Craft.t('app', 'Close'));
+        close.setAttribute('aria-label', Craft.t('app', 'Close'));
+        const closeIcon = document.createElement('pk-icon');
+        closeIcon.setAttribute('slot', 'start');
+        closeIcon.setAttribute('icon', 'xmark');
+        close.appendChild(closeIcon);
+        close.addEventListener('click', (event) => {
+            event.preventDefault();
+            this.close();
+        });
+        body.appendChild(close);
+
         this.dialog.appendChild(body);
         options.mount.appendChild(this.dialog);
 
