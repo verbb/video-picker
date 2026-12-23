@@ -11,6 +11,7 @@
 - Fixed generic embed pages that answered with an error status, such as during an outage or a rate limit, being cached for the Embed Cache Duration, so the video stayed unavailable for up to an hour after the page recovered. They’re now looked up again after the Embed Error Cache Duration.
 - Fixed failed generic embed lookups requesting the provider’s oEmbed endpoint up to 16 times.
 - Fixed generic embeds of URLs that redirect, such as `youtu.be` and Bilibili `b23.tv` share links, being read as if the page was at the URL entered, which lost Bilibili players, YouTube start times and full-size thumbnails, and could give thumbnails on the wrong host or an `http` player. Short links that lead to a provider with an enabled source now also resolve through that source in more cases.
+- Fixed GraphQL results and `{% cache %}` blocks that load a video keeping it empty for up to a day after its source was reconnected or its provider recovered. They now try again after 15 minutes.
 - Fixed `resave/entries` and other long console commands keeping every video they loaded in memory, which could exhaust PHP’s memory limit when resaving sections with thousands of videos.
 - Fixed changing a source’s Available Fields, handle or provider, or deleting it, loading every saved video for the source into memory at once, which could fail with a memory error on sites with tens of thousands of videos.
 - Fixed Dailymotion lookups failing partway through long-running commands, such as resaving entries, once the access token expired.

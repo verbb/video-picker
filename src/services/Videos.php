@@ -462,6 +462,29 @@ class Videos extends Component
         return $cleared;
     }
 
+    /**
+     * Craft caches GraphQL results and `{% cache %}` output for a day by default, and can't tell a video that couldn't be
+     * loaded from an empty one. Let a result without its video expire as soon as a failed refresh is tried again.
+     */
+    public function limitCachingWithoutVideo(string $videoUrl, ?Video $video): void
+    {
+        // Policy errors are added to loaded videos, which always have an ID unless they're generic.
+        if ($video && ($video->id || $video->generic)) {
+            return;
+        }
+
+        // A URL that no source recognises has no video to wait for.
+        if (!$video && $this->_isUnhandledUrl($videoUrl)) {
+            return;
+        }
+
+        $elements = Craft::$app->getElements();
+
+        // Craft ignores the expiry date of a `{% cache %}` block that hasn't collected any tags.
+        $elements->collectCacheTags(['video-picker-unavailable']);
+        $elements->setCacheExpiryDate((new DateTime())->add(new DateInterval(self::REVALIDATE_BACKOFF)));
+    }
+
     public function getEmbedUrl(string $url, array $params = []): ?string
     {
         $html = $this->getEmbedHtml($url, $params);

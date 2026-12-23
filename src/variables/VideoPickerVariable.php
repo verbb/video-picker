@@ -51,7 +51,11 @@ class VideoPickerVariable
     public function getVideoByUrl(string $videoUrl, bool $clearCache = false): ?Video
     {
         try {
-            return VideoPicker::$plugin->getVideos()->getVideoByUrl($videoUrl, $clearCache);
+            $videos = VideoPicker::$plugin->getVideos();
+            $video = $videos->getVideoByUrl($videoUrl, $clearCache);
+            $videos->limitCachingWithoutVideo($videoUrl, $video);
+
+            return $video;
         } catch (Throwable $e) {
             VideoPicker::error('Couldn’t get video from its url (' . $videoUrl . '): ' . $e->getMessage());
         }

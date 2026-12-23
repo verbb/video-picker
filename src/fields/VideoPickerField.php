@@ -282,10 +282,15 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         if (is_string($value) && trim($value) !== '') {
             $value = trim($value);
 
-            // Only resolve against sources that allow this field (source Available Fields).
-            $video = $this->_isVideoUrl($value)
-                ? VideoPicker::$plugin->getVideos()->getVideoByUrl($value, false, $this)
-                : null;
+            $video = null;
+
+            if ($this->_isVideoUrl($value)) {
+                $videos = VideoPicker::$plugin->getVideos();
+
+                // Only resolve against sources that allow this field (source Available Fields).
+                $video = $videos->getVideoByUrl($value, false, $this);
+                $videos->limitCachingWithoutVideo($value, $video);
+            }
 
             if ($video) {
                 if ($reason = $this->selectionPolicyError($video)) {
