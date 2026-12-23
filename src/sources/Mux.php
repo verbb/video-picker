@@ -253,6 +253,16 @@ class Mux extends CredentialsSource
         $video->duration = isset($asset['duration']) ? (int)round((float)$asset['duration']) : null;
         $video->date = $this->_parseDate($asset['created_at'] ?? null);
 
+        foreach (($asset['tracks'] ?? []) as $track) {
+            // Mux only reports a size on the video track, and leaves it out until the asset is ready.
+            if (($track['type'] ?? null) === 'video') {
+                $video->width = isset($track['max_width']) ? (int)$track['max_width'] : null;
+                $video->height = isset($track['max_height']) ? (int)$track['max_height'] : null;
+
+                break;
+            }
+        }
+
         if ($thumbnail = $this->_thumbnailUrl($playbackId, $asset)) {
             $video->thumbnails[] = ['url' => $thumbnail];
         }

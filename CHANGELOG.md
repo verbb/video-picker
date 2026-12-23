@@ -20,6 +20,7 @@
 - Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
 - Fixed video URLs that differ only in letter case saving the wrong video after running Craft’s `db/convert-charset` command.
 - Fixed Bunny Stream videos that are still encoding showing a duration of “∞” and being rejected by a field’s Minimum Duration.
+- Fixed Cloudflare Stream and Mux videos missing their width and height.
 - Fixed Dailymotion videos missing their `authorUsername`.
 - Fixed `getEmbedHtml()` and `getEmbedUrl()` returning an empty player instead of `null` for saved videos whose source type is missing, such as after a custom source class was removed.
 - Fixed the video explorer showing “A server error occurred.” instead of a message about the provider when Dev Mode is off and a Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video or Wistia request fails.

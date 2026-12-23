@@ -300,6 +300,12 @@ class CloudflareStream extends CredentialsSource
         $video->duration = $duration !== null && $duration >= 0 ? (int)round($duration) : null;
         $video->date = $this->_parseDate($data['created'] ?? null);
 
+        // The size is -1 until Stream knows it too.
+        $width = (int)($data['input']['width'] ?? 0);
+        $height = (int)($data['input']['height'] ?? 0);
+        $video->width = $width > 0 ? $width : null;
+        $video->height = $height > 0 ? $height : null;
+
         if ($thumbnail = ($data['thumbnail'] ?? null)) {
             $video->thumbnails[] = ['url' => (string)$thumbnail];
         }
