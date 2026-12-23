@@ -13,6 +13,7 @@
 - Fixed generic embeds of URLs that redirect, such as `youtu.be` and Bilibili `b23.tv` share links, being read as if the page was at the URL entered, which lost Bilibili players, YouTube start times and full-size thumbnails, and could give thumbnails on the wrong host or an `http` player. Short links that lead to a provider with an enabled source now also resolve through that source in more cases.
 - Fixed `resave/entries` and other long console commands keeping every video they loaded in memory, which could exhaust PHP’s memory limit when resaving sections with thousands of videos.
 - Fixed changing a source’s Available Fields, handle or provider, or deleting it, loading every saved video for the source into memory at once, which could fail with a memory error on sites with tens of thousands of videos.
+- Fixed Dailymotion lookups failing partway through long-running commands, such as resaving entries, once the access token expired.
 - Fixed provider requests having no timeout, which made pages wait as long as a slow or unresponsive provider held the connection instead of showing the last saved copy of an expired video. Provider requests now time out after 8 seconds unless `config/guzzle.php` sets a timeout.
 - Fixed Video Picker fields showing internal error details, such as a server file path or the provider’s request URL, instead of the provider’s reason when a provider refuses a pasted video URL.
 - Fixed Vimeo custom URLs, unlisted Vimeo share links and public URLs without a source not resolving when entered without `https://`.

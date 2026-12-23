@@ -50,6 +50,7 @@ class Dailymotion extends CredentialsSource
     /** Request-local OAuth access token (Craft cache holds the durable copy). */
     private ?string $_accessToken = null;
     private ?string $_accessTokenCacheKey = null;
+    private int $_accessTokenExpires = 0;
 
 
     // Public Methods
@@ -276,7 +277,8 @@ class Dailymotion extends CredentialsSource
 
         $cacheKey = $this->_getAccessTokenCacheKey($clientId, $clientSecret);
 
-        if ($this->_accessToken && $this->_accessTokenCacheKey === $cacheKey) {
+        // A long command, such as resaving entries, can outlive the token it started with.
+        if ($this->_accessToken && $this->_accessTokenCacheKey === $cacheKey && $this->_accessTokenExpires > time()) {
             return $this->_accessToken;
         }
 
@@ -286,6 +288,8 @@ class Dailymotion extends CredentialsSource
         $cached = Craft::$app->getCache()->get($cacheKey);
 
         if (is_array($cached) && !empty($cached['token']) && ($cached['expires'] ?? 0) > time()) {
+            $this->_accessTokenExpires = (int)$cached['expires'];
+
             return $this->_accessToken = (string)$cached['token'];
         }
 
@@ -329,10 +333,11 @@ class Dailymotion extends CredentialsSource
 
         $expiresIn = max(60, (int)($data['expires_in'] ?? 1800));
         $ttl = max(60, $expiresIn - 60);
+        $this->_accessTokenExpires = time() + $ttl;
 
         Craft::$app->getCache()->set($cacheKey, [
             'token' => $data['access_token'],
-            'expires' => time() + $ttl,
+            'expires' => $this->_accessTokenExpires,
         ], $ttl);
 
         return $this->_accessToken = (string)$data['access_token'];

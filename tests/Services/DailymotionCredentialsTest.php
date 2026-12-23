@@ -68,3 +68,48 @@ it('verifies changed Dailymotion secrets before reporting a connection', functio
         putenv($previousEnv === false ? $envName : $envName . '=' . $previousEnv);
     }
 })->with([false, true])->with([false, true]);
+
+it('requests a new Dailymotion token when the one it holds expires', function() {
+    $sent = [];
+    $originalDefinition = Craft::$container->getDefinitions()[Client::class] ?? null;
+    $handler = HandlerStack::create(function(RequestInterface $request) use (&$sent) {
+        if ($request->getUri()->getHost() === 'oauth2.dailymotion.com') {
+            $sent[] = 'token request';
+
+            return Create::promiseFor(new Response(200, [], '{"access_token":"new-token","expires_in":1800}'));
+        }
+
+        $sent[] = $request->getHeaderLine('Authorization');
+
+        return Create::promiseFor(new Response(200, [], '{"user_id":"test-user","profiles":[]}'));
+    });
+    Craft::$container->set(Client::class, fn($container, $params) => new Client(array_merge($params[0], ['handler' => $handler])));
+    $settings = ['handle' => 'dmExpiry' . bin2hex(random_bytes(4)), 'apiKey' => 'test-client', 'apiSecret' => 'fixture'];
+    $cacheKey = (new ReflectionMethod(Dailymotion::class, '_getAccessTokenCacheKey'))->invoke(new Dailymotion($settings), 'test-client', 'fixture');
+
+    try {
+        // Another request saved this token earlier, so little of its lifetime is left.
+        // A slow machine can miss it, so try again with a longer one until it's used.
+        for ($seconds = 2; $sent !== ['Bearer held-token'] && $seconds < 100; $seconds *= 2) {
+            $sent = [];
+            $source = new Dailymotion($settings);
+            $expires = time() + $seconds;
+            Craft::$app->getCache()->set($cacheKey, ['token' => 'held-token', 'expires' => $expires], 3600);
+            $source->request('GET', 'me');
+        }
+
+        sleep(max(0, $expires - time()));
+        $source->request('GET', 'me');
+        // The new token is held until it expires too.
+        $source->request('GET', 'me');
+
+        expect($sent)->toBe(['Bearer held-token', 'token request', 'Bearer new-token', 'Bearer new-token']);
+    } finally {
+        Craft::$app->getCache()->delete($cacheKey);
+        Craft::$container->clear(Client::class);
+
+        if ($originalDefinition !== null) {
+            Craft::$container->set(Client::class, $originalDefinition);
+        }
+    }
+});
