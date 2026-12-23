@@ -199,7 +199,7 @@ class Video extends Model
             return null;
         }
 
-        return $source->getEmbedHtml($this->id, $this->_getEmbedOptions($source, $options));
+        return $source->getEmbedHtml($this->_getEmbedVideoId($source), $this->_getEmbedOptions($source, $options));
     }
 
     public function getEmbedUrl(array $options = []): ?string
@@ -214,7 +214,7 @@ class Video extends Model
             return null;
         }
 
-        return $source->getEmbedUrl($this->id, $this->_getEmbedOptions($source, $options));
+        return $source->getEmbedUrl($this->_getEmbedVideoId($source), $this->_getEmbedOptions($source, $options));
     }
 
     public function getSource(): ?SourceInterface
@@ -245,6 +245,12 @@ class Video extends Model
         $source = $this->getSource();
 
         return $source instanceof MissingComponentInterface ? null : $source;
+    }
+
+    private function _getEmbedVideoId(SourceInterface $source): ?string
+    {
+        // Custom interface implementations may not have this hook.
+        return method_exists($source, 'getEmbedVideoId') ? $source->getEmbedVideoId($this) : $this->id;
     }
 
     private function _getEmbedOptions(SourceInterface $source, array $options): array

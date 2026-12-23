@@ -125,6 +125,13 @@ class Dailymotion extends CredentialsSource
         return 'https://www.dailymotion.com/embed/video/{id}';
     }
 
+    public function getEmbedVideoId(Video $video): ?string
+    {
+        // Dailymotion says to embed a private video by its private ID, which the API gives at the end of the video's URL.
+        // `id` holds the public ID.
+        return ($video->private ? $this->getVideoIdFromUrl((string)$video->url) : null) ?? $video->id;
+    }
+
     public function getVideoIdFromUrl(string $url): ?string
     {
         $patterns = [

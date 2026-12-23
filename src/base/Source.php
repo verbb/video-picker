@@ -445,6 +445,12 @@ abstract class Source extends SavableComponent implements SourceInterface
         return [];
     }
 
+    /** The ID the provider's player needs, for providers where it can differ from the video's own ID. */
+    public function getEmbedVideoId(Video $video): ?string
+    {
+        return $video->id;
+    }
+
     /**
      * Iframe HTML for a video id. Intent/query options shape `src`; iframe keys become attributes.
      */

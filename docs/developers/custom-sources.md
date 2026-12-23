@@ -401,6 +401,16 @@ Returns extra embed options worked out from a video’s metadata, such as Vimeo�
 :::
 
 ::: reference
+### `getEmbedVideoId()`
+
+**Arguments:** `video` ([Video](docs:reference/video))
+
+**Returns:** `string|null`
+
+Returns the ID the provider’s player needs for a video, which is the video’s `id` by default. Override it when the provider plays some videos from a different ID.
+:::
+
+::: reference
 ### `supportsBrowse()`
 
 **Returns:** `bool`

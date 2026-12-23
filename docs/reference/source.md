@@ -205,3 +205,13 @@ Returns the embed URL for a video ID, with the same player settings and query pa
 
 Returns embed options worked out from a video’s metadata, such as Vimeo’s privacy hash for unlisted videos. A video’s own embed methods apply these automatically, beneath the field’s defaults and any options you pass.
 :::
+
+::: reference
+### `getEmbedVideoId()`
+
+**Arguments:** `video` ([Video](docs:reference/video))
+
+**Returns:** `string|null`
+
+Returns the ID to pass to `getEmbedHtml()` or `getEmbedUrl()` for a video. It’s the video’s `id` for most providers. Private Dailymotion videos play from a separate private ID, so this returns that one. A video’s own embed methods use it automatically.
+:::
