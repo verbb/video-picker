@@ -12,6 +12,8 @@ Find a Source by its configured handle when a custom template must resolve a kno
 {% endif %}
 ```
 
+If YouTube refuses to renew an expired connection during the lookup, `getVideoById()` returns `null` and the Source is no longer usable until someone connects it again. Other provider failures, such as an exceeded quota or a revoked Vimeo token, throw an error.
+
 The provider video ID format differs by Source. Use a saved Video Picker field or `getVideoByUrl()` when you have a full URL instead.
 
 ## Choose a Source Collection

@@ -16,6 +16,8 @@ use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
+use verbb\auth\exceptions\OAuthTokenRefreshException;
+
 class VideosController extends Controller
 {
     // Public Methods
@@ -58,6 +60,13 @@ class VideosController extends Controller
             }
         } catch (ProviderException $e) {
             return $this->_asProviderFailure($e);
+        } catch (OAuthTokenRefreshException $e) {
+            // `asFailure()` only answers JSON requests, so anything else keeps Craft's error page.
+            if (!$this->request->getAcceptsJson()) {
+                throw $e;
+            }
+
+            return $this->asFailure(VideoPicker::$plugin->getSources()->getNotConnectedError($source));
         }
 
         return $this->asJson($data);
@@ -94,6 +103,11 @@ class VideosController extends Controller
             return $this->_asProviderFailure($e);
         }
 
+        // An OAuth source returns nothing when the provider refuses its token, which also disconnects it.
+        if (!$videosResponse && $source::supportsConnection() && $source::supportsOAuthConnection() && !$source->isConnected()) {
+            return $this->asFailure(VideoPicker::$plugin->getSources()->getNotConnectedError($source));
+        }
+
         $videos = [];
 
         foreach ($field->applyExplorerVideoPolicy($videosResponse['videos'] ?? []) as $video) {
@@ -119,7 +133,7 @@ class VideosController extends Controller
         $video = $field->getVideoByUrl($url, $refresh);
 
         if (!$video) {
-            return $this->asJson(['error' => Craft::t('video-picker', 'Unable to find the video.')]);
+            return $this->asJson(['error' => $field->getMissingVideoError($url)]);
         }
 
         // A refresh has already asked the provider.

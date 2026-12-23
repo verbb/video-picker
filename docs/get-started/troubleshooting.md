@@ -6,6 +6,8 @@ Confirm the client ID, client secret and redirect URI exactly match the values r
 
 If the provider returns an access or consent error, check its application audience, test-user list and requested scopes. Disconnect and reconnect the Source after changing provider-side access.
 
+A connection belongs to the client ID it was made with. After saving a different **Client ID** on a connected YouTube or Vimeo Source, disconnect it and connect it again. YouTube connections otherwise stop working once they need renewing, within about an hour. Its videos don't show in fields while it's disconnected.
+
 ## The Explorer Is Empty
 
 Check that the Source is enabled, configured, connected and available to the current field. The editor also needs **Explore videos**. Some providers expose only videos owned by the connected account or token, and private or signed-only assets may not provide thumbnails.
@@ -16,7 +18,7 @@ After correcting credentials, save the Source and click **Connect**. Then use **
 
 When a credentials Source such as Bunny Stream or Mux shows **Not Connected**, for example after its API key changes, fields keep showing its saved videos until their **Video Cache Duration** runs out. Click **Connect** on the Source before then. Browsing, refreshing and new URLs need the Source connected.
 
-A Vimeo or YouTube Source that has been disconnected doesn't supply videos to fields until it's connected again.
+A Vimeo or YouTube Source that has been disconnected doesn't supply videos to fields until it's connected again. Fields that use its videos name the Source that needs connecting, and their entries can't be saved until then.
 
 ## Browse Videos Fails in a Vizy Block or Hyper Link
 

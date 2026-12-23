@@ -295,7 +295,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             // Preserve invalid input so validation refuses the save instead of clearing content.
             $video = new Video();
             $video->url = $value;
-            $video->addError('url', Craft::t('video-picker', 'Unable to find the video.'));
+            $video->addError('url', $this->getMissingVideoError($value));
 
             return $this->_applyEmbedDefaults($video);
         }
@@ -515,6 +515,17 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         $videos->limitCachingWithoutVideo($url, $video);
 
         return $video;
+    }
+
+    /** The error for a value that `getVideoByUrl()` has no video for. */
+    public function getMissingVideoError(string $url): string
+    {
+        $url = trim($url);
+
+        // Source patterns also match inside other text, such as embed code, which connecting a source wouldn't fix.
+        return $this->_isVideoUrl($url)
+            ? VideoPicker::$plugin->getVideos()->getMissingVideoError($url, $this)
+            : Craft::t('video-picker', 'Unable to find the video.');
     }
 
     /**

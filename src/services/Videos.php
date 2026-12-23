@@ -97,6 +97,41 @@ class Videos extends Component
     // Public Methods
     // =========================================================================
 
+    /**
+     * The error for a URL that a field has no video for. When every source that could load it is disconnected, the video
+     * may well exist, so name the source to connect.
+     */
+    public function getMissingVideoError(string $videoUrl, VideoPickerField $field): string
+    {
+        $videoUrl = EmbedUrl::addMissingScheme($videoUrl);
+        $sources = VideoPicker::$plugin->getSources();
+
+        if (!$this->_compatibleSourcesForUrl($sources->getSourcesForField($field), $videoUrl)) {
+            $disconnected = array_values(array_filter(
+                $this->_compatibleSourcesForUrl($sources->getSourcesForField($field, false), $videoUrl),
+                static fn(SourceInterface $source) => $source::supportsConnection(),
+            ));
+
+            if (count($disconnected) > 1) {
+                // Only the source that saved the video is sure to find it again, such as a private one.
+                $record = $this->_findRecordByUrl($videoUrl) ?? $this->_findAliasRecord($videoUrl, $disconnected);
+                $savedHandle = $record ? $this->_videoFromRecord($record)->sourceHandle : null;
+
+                foreach ($disconnected as $source) {
+                    if ($source->handle === $savedHandle) {
+                        return $sources->getNotConnectedError($source);
+                    }
+                }
+            }
+
+            if ($disconnected) {
+                return $sources->getNotConnectedError($disconnected[0]);
+            }
+        }
+
+        return Craft::t('video-picker', 'Unable to find the video.');
+    }
+
     /** When given a Video Picker field, only match sources that allow that field. */
     public function getVideoByUrl(string $videoUrl, bool $clearCache = false, ?Field $field = null): ?Video
     {
@@ -1377,6 +1412,11 @@ class Videos extends Component
             // lookup to refresh it. Remove it once the source has supplied the video, so a failed lookup keeps it (DATA-04).
             if ($previous && $video && !$video->hasErrors()) {
                 $record->delete();
+            }
+
+            if (!$video) {
+                $fresh->clearErrors('url');
+                $fresh->addError('url', $this->getMissingVideoError($sourceUrl, $field));
             }
 
             return $video ?? $fresh;

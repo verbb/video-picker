@@ -132,7 +132,7 @@ Returns whether editors can search the provider in the video explorer.
 
 **Returns:** `array`
 
-Returns one page of videos from a provider collection, as an array whose `videos` key holds [Video](docs:reference/video) objects and whose `nextPage` key holds the provider’s pagination value when another page is available. The array is empty when the provider doesn’t support the method.
+Returns one page of videos from a provider collection, as an array whose `videos` key holds [Video](docs:reference/video) objects and whose `nextPage` key holds the provider’s pagination value when another page is available. The array is empty when the provider doesn’t support the method, or refuses to renew an OAuth source’s expired connection.
 
 `method` names a collection the provider supports, such as `uploads`. `options` can contain `id`, `q` or `nextPage`, and other keys are ignored. `videosPerPage` sets the page size, from 1 to 50.
 
@@ -163,7 +163,7 @@ If `result.nextPage` is present, pass that value as `nextPage` in another call w
 
 **Returns:** `verbb\videopicker\models\Video|null`
 
-Returns the [Video](docs:reference/video) with this provider ID, or `null` when the provider can’t find it.
+Returns the [Video](docs:reference/video) with this provider ID, or `null` when the provider can’t find it or refuses to renew an OAuth source’s expired connection.
 :::
 
 ::: reference

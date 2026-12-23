@@ -13,6 +13,7 @@ return [
   'API Token' => 'API Token',
   'Access Token' => 'Access Token',
   'Are you sure you want to delete this source?' => 'Are you sure you want to delete this source?',
+  'Are you sure you want to disconnect this source? Its videos will stop showing in fields, and entries that use them can’t be saved, until it’s connected again.' => 'Are you sure you want to disconnect this source? Its videos will stop showing in fields, and entries that use them can’t be saved, until it’s connected again.',
   'Assets' => 'Assets',
   'Available Fields' => 'Available Fields',
   'Autoplay' => 'Autoplay',
@@ -183,6 +184,7 @@ return [
   'Source cache cleared.' => 'Source cache cleared.',
   'Sources' => 'Sources',
   'Source saved.' => 'Source saved.',
+  'Source saved. Its client ID changed, so disconnect the source and connect it again.' => 'Source saved. Its client ID changed, so disconnect the source and connect it again.',
   'This video is longer than the maximum duration for this field.' => 'This video is longer than the maximum duration for this field.',
   'This source does not support credential refresh.' => 'This source does not support credential refresh.',
   'This source does not use OAuth connect.' => 'This source does not use OAuth connect.',
@@ -245,4 +247,5 @@ return [
   'Connect your first video source' => 'Connect your first video source',
   '{collection} on {source} has no videos this field can use.' => '{collection} on {source} has no videos this field can use.',
   '{source} has no videos this field can use.' => '{source} has no videos this field can use.',
+  '“{source}” isn’t connected, so its videos can’t be loaded. Someone who manages sources needs to connect it.' => '“{source}” isn’t connected, so its videos can’t be loaded. Someone who manages sources needs to connect it.',
 ];

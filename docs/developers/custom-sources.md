@@ -406,7 +406,7 @@ Returns the video ID from a provider URL, or `null` when the URL doesn’t belon
 
 Returns a [Video](docs:reference/video) for a provider video ID, or `null` when the provider can’t find it.
 
-Fetch the video with `$this->cachedVideoRequest()`, which caches the response like the built-in sources do and returns `null` when the provider answers with a 404, instead of throwing. A class extending `Source` needs a `request()` method for this to work.
+Fetch the video with `$this->cachedVideoRequest()`, which caches the response like the built-in sources do and returns `null` when the provider answers with a 404, or refuses to renew an `OAuthSource`’s expired connection, instead of throwing. A class extending `Source` needs a `request()` method for this to work.
 :::
 
 ::: reference

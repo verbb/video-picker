@@ -90,7 +90,7 @@ class Vimeo extends OAuthSource
         try {
             // Only the owner can find an unlisted video by its ID alone. Other accounts
             // need the privacy hash from the share link, so always send it when there is one.
-            return $this->getVideoById($id . ':' . $hash);
+            return $this->getVideoById($id . ':' . $hash) ?? $this->refusedTokenVideo($url);
         } catch (Throwable $e) {
             $video = new Video();
             $video->url = $url;

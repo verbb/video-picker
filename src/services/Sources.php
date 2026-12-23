@@ -191,6 +191,14 @@ class Sources extends Component
         ));
     }
 
+    /** The error for a video that can't be loaded because its source isn't connected. */
+    public function getNotConnectedError(SourceInterface $source): string
+    {
+        return Craft::t('video-picker', '“{source}” isn’t connected, so its videos can’t be loaded. Someone who manages sources needs to connect it.', [
+            'source' => Craft::t('site', (string)$source->name),
+        ]);
+    }
+
     public function getSourceByHandleForField(string $handle, ?Field $field): ?SourceInterface
     {
         $source = $this->getSourceByHandle($handle);

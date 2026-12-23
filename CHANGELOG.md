@@ -4,6 +4,9 @@
 
 ### Changed
 - Updated the instructions for **Video Cache Duration**, a field’s **Placeholder** and a Bunny Stream source’s **Library ID** to explain when each one applies and what changing it affects.
+- Video Picker fields now name the source that needs connecting when they can’t load a video because its source isn’t connected.
+- **Disconnect** on YouTube and Vimeo sources now asks for confirmation.
+- Saving a connected YouTube or Vimeo source with a different client ID now says that it needs to be disconnected and connected again.
 
 ### Fixed
 - Fixed `craft.videoPicker.getVideoByUrl()` asking the provider again on every page view for a video it couldn’t find or fetch. Failed lookups are now remembered for a minute.
@@ -87,6 +90,8 @@
 - Fixed the Videos Per Page and cache duration plugin settings saving a different number when a value was entered with a comma, such as “86,400” saving as 86.
 - Fixed plugin settings pages not saving, without saying why, when a setting on another page was out of range.
 - Fixed column headings and statuses in the sources table not being translated.
+- Fixed a source’s `getVideoById()` and `getVideos()` causing an error page when the provider refused to renew the source’s connection, such as when a YouTube refresh token had expired. They now return `null` and an empty array.
+- Fixed **Browse videos** showing a server error instead of asking for the source to be connected when the provider refused to renew its connection.
 
 ## 2.3.0 - 2026-12-19
 

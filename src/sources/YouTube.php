@@ -152,7 +152,7 @@ class YouTube extends OAuthSource
 
     public function getVideoById(string $id): ?Video
     {
-        $items = $this->cachedRequest('GET', 'youtube/v3/videos', [
+        $items = $this->cachedVideoRequest('GET', 'youtube/v3/videos', [
             'query' => [
                 'part' => 'snippet,statistics,contentDetails,status',
                 'id' => $id,

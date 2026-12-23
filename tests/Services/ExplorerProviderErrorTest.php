@@ -20,16 +20,47 @@ use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\sources\CloudflareStream;
 use verbb\videopicker\sources\Wistia;
+use verbb\videopicker\sources\YouTube;
+
+use verbb\auth\exceptions\OAuthTokenRefreshException;
 
 // A connected Wistia source whose key the provider no longer accepts, such as after it was rotated at Wistia.
 class ExplorerProviderErrorWistia extends Wistia
 {
-    public function isConnected(): bool { return true; }
+    public function isConnected(): bool
+    {
+        return true;
+    }
 }
 
 class ExplorerProviderErrorCloudflare extends CloudflareStream
 {
-    public function isConnected(): bool { return true; }
+    public function isConnected(): bool
+    {
+        return true;
+    }
+}
+
+// A connected YouTube source whose token Google refuses on the next request, which makes Auth delete the token.
+class ExplorerProviderErrorYouTube extends YouTube
+{
+    public static bool $connected = true;
+
+    public function isConfigured(): bool
+    {
+        return true;
+    }
+    public function isConnected(): bool
+    {
+        return self::$connected;
+    }
+
+    public function request(string $method = 'GET', string $uri = '', array $options = []): mixed
+    {
+        self::$connected = false;
+
+        throw new OAuthTokenRefreshException('Refused.');
+    }
 }
 
 /**
@@ -59,7 +90,7 @@ function videoPickerExplorerProviderError(string $action, array $params, bool $s
         'handler' => HandlerStack::create(fn() => Create::promiseFor($answer)),
     ])));
 
-    $errorHandler = new class extends WebErrorHandler {
+    $errorHandler = new class () extends WebErrorHandler {
         public bool $details = false;
 
         public function showExceptionDetails(): bool
@@ -134,6 +165,20 @@ describe('Browse videos provider errors', function() {
     })->with([
         'a collection' => ['videos', []],
         'a search' => ['search', ['q' => 'cats']],
+    ]);
+
+    it('asks for the source to be connected when the provider refuses its token', function(string $action, array $params) {
+        ExplorerProviderErrorYouTube::$connected = true;
+        $source = new ExplorerProviderErrorYouTube(['clientId' => 'fixture', 'clientSecret' => 'fixture']);
+        $response = videoPickerExplorerProviderError($action, $params, true, $source);
+
+        expect($response)->toBeInstanceOf(craft\web\Response::class)
+            ->and($response->getStatusCode())->toBe(400)
+            ->and($response->data['message'] ?? null)->toBe("“{$source->name}” isn’t connected, so its videos can’t be loaded. Someone who manages sources needs to connect it.");
+    })->with([
+        'a collection' => ['get-videos', ['source' => '{source}', 'method' => 'uploads', 'options' => []]],
+        'a search' => ['get-videos', ['source' => '{source}', 'method' => 'search', 'options' => ['q' => 'cats']]],
+        'the source’s collections' => ['get-sources', ['hydrate' => '{source}', 'refresh' => true]],
     ]);
 
     it('leaves the full exception for Craft to show when exception details are on', function() {
