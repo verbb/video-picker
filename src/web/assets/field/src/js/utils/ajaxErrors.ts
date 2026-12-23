@@ -31,7 +31,8 @@ const get = (obj: unknown, path: string, fallback: unknown = undefined): unknown
 
 const nl2br = (str: string): string => str.replace(/\n/g, '<br>');
 
-export const getErrorMessage = (error: unknown): AjaxErrorInfo => {
+/** Set `showStack` in Dev Mode, to show the browser's own stack when the server sends no file and line. */
+export const getErrorMessage = (error: unknown, showStack = false): AjaxErrorInfo => {
     const content: AjaxErrorInfo = {
         heading: '',
         text: '',
@@ -65,10 +66,8 @@ export const getErrorMessage = (error: unknown): AjaxErrorInfo => {
         content.trace += nl2br(`<br>${file2}:${line2}`);
     }
 
-    const jsStack = String(get(error, 'stack', '') || '');
-
-    if (jsStack && !content.trace.length) {
-        content.trace += nl2br(jsStack);
+    if (showStack && !content.trace) {
+        content.trace = nl2br(String(get(error, 'stack', '') || ''));
     }
 
     return content;

@@ -30,6 +30,7 @@ export interface VideoPickerSettings {
     allowLookup?: boolean;
     /** Empty URL control hint; falls back to “Enter a video URL” when unset. */
     placeholder?: string | null;
+    devMode?: boolean;
     sourceCount?: number;
     sourceWarning?: string;
 }
@@ -751,6 +752,7 @@ export class VideoPickerInput {
                 if (this.urlInput) {
                     this.urlInput.value = video.url ?? '';
                 }
+            devMode: this.settings.devMode,
                 this.syncPreview();
             },
             // Show Preview off also turns off previews in the explorer, so don't offer them there.

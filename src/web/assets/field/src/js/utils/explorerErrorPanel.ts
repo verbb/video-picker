@@ -1,6 +1,6 @@
 import { type AjaxErrorInfo, getErrorMessage } from './ajaxErrors.js';
 
-export function toExplorerError(error: unknown): AjaxErrorInfo {
+export function toExplorerError(error: unknown, showStack = false): AjaxErrorInfo {
     if (
         error &&
         typeof error === 'object' &&
@@ -11,7 +11,7 @@ export function toExplorerError(error: unknown): AjaxErrorInfo {
         return error as AjaxErrorInfo;
     }
 
-    return getErrorMessage(error);
+    return getErrorMessage(error, showStack);
 }
 
 /** Source-connect-style error panel for the explorer main area (all text error red). */

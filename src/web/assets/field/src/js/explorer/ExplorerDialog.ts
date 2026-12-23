@@ -37,6 +37,8 @@ export type ExplorerDialogOptions = {
     allowSearch?: boolean;
     video?: VideoData | null;
     onSelect: (video: VideoData) => void;
+    /** Shows the browser's stack for errors the server sends no details of. */
+    devMode?: boolean;
     /** Left out when the field has Show Preview off. Call `onClosed` once the preview closes. */
     onPlay?: (video: VideoData, onClosed: () => void) => void;
     onClosed: () => void;
@@ -251,7 +253,7 @@ export class ExplorerDialog {
         this.videos = [];
         this.nextPage = null;
         this.loadingVideos = false;
-        this.videosError = toExplorerError(error);
+        this.videosError = toExplorerError(error, this.options.devMode);
         this.render(true);
     }
 
@@ -424,7 +426,7 @@ export class ExplorerDialog {
                     return;
                 }
 
-                this.sourcesError = toExplorerError(error);
+                this.sourcesError = toExplorerError(error, this.options.devMode);
                 this.loadingSources = false;
                 this.render();
             });
@@ -593,7 +595,7 @@ export class ExplorerDialog {
                     return;
                 }
 
-                this.videosError = toExplorerError(error);
+                this.videosError = toExplorerError(error, this.options.devMode);
             })
             .finally(() => {
                 if (!this.isCurrentRequest(version)) {
@@ -729,7 +731,7 @@ export class ExplorerDialog {
                     return;
                 }
 
-                this.videosError = toExplorerError(error);
+                this.videosError = toExplorerError(error, this.options.devMode);
             })
             .finally(() => {
                 if (!this.isCurrentRequest(version)) {

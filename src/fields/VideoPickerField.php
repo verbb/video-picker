@@ -17,6 +17,7 @@ use craft\base\ThumbableFieldInterface;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\TypeLoader;
 use craft\gql\types\DateTime;
+use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Db;
@@ -251,6 +252,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             'allowSearch' => $this->allowSearch,
             'allowLookup' => $canExplore,
             'placeholder' => $this->placeholder,
+            'devMode' => App::devMode(),
             'sourceCount' => $sourceCount,
             'sourceWarning' => $sourceWarning ? Markdown::processParagraph($sourceWarning) : '',
         ];
