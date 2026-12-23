@@ -306,8 +306,7 @@ class Wistia extends CredentialsSource
         $video->duration = isset($data['duration']) ? (int)round((float)$data['duration']) : null;
         $video->date = isset($data['created']) ? new DateTime($data['created']) : null;
         $video->plays = $data['stats']['play_count'] ?? null;
-        $video->width = $data['width'] ?? null;
-        $video->height = $data['height'] ?? null;
+        [$video->width, $video->height] = $this->_dimensions($data);
         $video->private = !empty($data['password_protected']);
 
         $thumbnail = $data['thumbnail']['url'] ?? $data['thumbnail_url'] ?? null;
@@ -323,6 +322,21 @@ class Wistia extends CredentialsSource
         $this->_applyAuthor($video, $data);
 
         return $video;
+    }
+
+    /**
+     * Wistia only gives the size of each file it holds for a media. Its other files are resized copies and still images,
+     * so only the original has the video's own size. An audio file has none.
+     */
+    private function _dimensions(array $data): array
+    {
+        $assets = array_filter((array)($data['assets'] ?? []), 'is_array');
+        $original = ArrayHelper::firstWhere($assets, 'type', 'OriginalFile') ?? [];
+
+        return [
+            ($data['width'] ?? $original['width'] ?? null) ?: null,
+            ($data['height'] ?? $original['height'] ?? null) ?: null,
+        ];
     }
 
     /**
