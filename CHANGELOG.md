@@ -20,6 +20,7 @@
 - Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
 - Fixed Mux watch page URLs (`player.mux.com/watch/…`) not being recognized.
 - Fixed video URLs that differ only in letter case saving the wrong video after running Craft’s `db/convert-charset` command.
+- Fixed Vimeo videos that only people at your company can watch (“Anyone at [Company]”) not being treated as private.
 - Fixed private Dailymotion videos being embedded with their public ID, which Dailymotion says not to use for private videos.
 - Fixed Bunny Stream videos that are still encoding showing a duration of “∞” and being rejected by a field’s Minimum Duration.
 - Fixed Cloudflare Stream, Mux and Wistia videos missing their width and height.

@@ -355,7 +355,7 @@ class Vimeo extends OAuthSource
         $video->height = $data['height'] ?? null;
         $video->duration = $data['duration'] ?? null;
 
-        if (in_array(($data['privacy']['view'] ?? ''), ['nobody', 'contacts', 'password', 'users', 'disable'])) {
+        if (in_array(($data['privacy']['view'] ?? ''), ['nobody', 'contacts', 'password', 'users', 'team', 'disable'])) {
             $video->private = true;
         }
 
