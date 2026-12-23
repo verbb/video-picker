@@ -1,4 +1,5 @@
 import { addDialogUiLayer } from '../utils/craftUiLayer.js';
+import { blockDialogBehind } from '../utils/dialogBehind.js';
 import type { VideoData } from '../video/VideoCard.js';
 
 type PkDialogElement = HTMLElement & { open: boolean };
@@ -82,7 +83,12 @@ export class PreviewDialog {
                 ?.querySelector('dialog')
                 ?.setAttribute('aria-label', this.accessibleName);
             this.dialog.open = true;
-            this.removeUiLayer = addDialogUiLayer(this.dialog);
+            const removeUiLayer = addDialogUiLayer(this.dialog);
+            const unblockDialogBehind = blockDialogBehind(this.dialog);
+            this.removeUiLayer = () => {
+                removeUiLayer();
+                unblockDialogBehind();
+            };
         });
     }
 
