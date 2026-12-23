@@ -32,6 +32,7 @@
 - Fixed Cloudflare Stream, Mux and Wistia videos missing their width and height.
 - Fixed Dailymotion videos missing their `authorUsername`.
 - Fixed `getEmbedHtml()` and `getEmbedUrl()` returning an empty player instead of `null` for saved videos whose source type is missing, such as after a custom source class was removed.
+- Fixed GraphQL directives, such as `@formatDateTime`, having no effect on a Video Picker field’s video.
 - Fixed the video explorer showing “A server error occurred.” instead of a message about the provider when Dev Mode is off and a Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video or Wistia request fails.
 - Fixed other control panel requests waiting while Browse videos or a source’s connection check waited on the provider.
 - Fixed the video explorer replacing the videos already loaded with an error when loading more videos fails. They now stay, and Load More tries again.

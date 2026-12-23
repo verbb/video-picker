@@ -3,6 +3,7 @@ namespace verbb\videopicker\fields;
 
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\gql\types\ArrayType;
+use verbb\videopicker\gql\types\VideoType;
 use verbb\videopicker\helpers\EmbedUrl;
 use verbb\videopicker\helpers\Plugin;
 use verbb\videopicker\models\Video;
@@ -30,7 +31,6 @@ use yii\helpers\Markdown;
 use Collator;
 use Throwable;
 
-use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\Type;
 
 class VideoPickerField extends Field implements ThumbableFieldInterface, PreviewableFieldInterface
@@ -372,7 +372,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
     {
         $typeName = $this->handle . '_Video';
 
-        $videoType = GqlEntityRegistry::getEntity($typeName) ?: GqlEntityRegistry::createEntity($typeName, new ObjectType([
+        $videoType = GqlEntityRegistry::getEntity($typeName) ?: GqlEntityRegistry::createEntity($typeName, new VideoType([
             'name' => $typeName,
             'fields' => [
                 'id' => [
@@ -459,17 +459,11 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
                     'name' => 'embedHtml',
                     'type' => Type::string(),
                     'description' => 'The embed HTML of the video (field embed defaults applied; args not supported).',
-                    'resolve' => static function(Video $model) {
-                        return $model->getEmbedHtml();
-                    },
                 ],
                 'embedUrl' => [
                     'name' => 'embedUrl',
                     'type' => Type::string(),
                     'description' => 'The embed URL of the video (field embed defaults applied).',
-                    'resolve' => static function(Video $model) {
-                        return $model->getEmbedUrl();
-                    },
                 ],
             ],
         ]));

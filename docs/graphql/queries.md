@@ -78,6 +78,25 @@ A populated field returns data in this shape:
 
 `thumbnails` is a JSON scalar, so request it without a nested selection. Each thumbnail has a `url` and may include `width` and `height`. [Interfaces & Types](docs:graphql/interfaces-types) lists every field you can select.
 
+## Format Values with Directives
+
+[Craft’s directives](https://craftcms.com/docs/5.x/development/graphql.html) work on a video’s fields, as they do on Craft’s own. For example, `@formatDateTime` formats the date.
+
+```graphql
+{
+    entries(id: 1234) {
+        ... on blog_blog_Entry {
+            videoPickerField {
+                title @trim
+                date @formatDateTime(format: "j F Y")
+            }
+        }
+    }
+}
+```
+
+Without a `timezone` argument, the date uses your site’s time zone.
+
 ## Embed a Video
 
 Request `embedHtml` for a ready-made iframe, or `embedUrl` to build your own player markup. Both use the embed defaults configured on the Video Picker field, and neither accepts arguments, so change the field’s embed settings to change the player.
