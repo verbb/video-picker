@@ -14,6 +14,8 @@ These Dukt Videos fields store a single video URL. Verify your saved values befo
 
 Open **Settings → Fields** and change one existing Dukt Videos field to **Plain Text**, retaining its handle and field layout placement. Use no character limit and a text-capable database column. Do not delete the field or replace it with a new one.
 
+On a multi-site install, note the field's **Translation Method** before changing its type, both here and when you change it to Video Picker. Choosing another type can reset it to **Not translatable**, so set it again before saving. Otherwise, changing the video on one site later replaces it on the others.
+
 Open your sample entries and confirm that the original video URL appears as text. Save one entry and reopen it before converting the other fields. If any value is lost or changed, restore the migration copy from the backup and investigate before continuing.
 
 Update templates and custom code that depend on Dukt Videos before uninstalling it. During this intermediate stage, the field returns a URL string, so templates must not call video object methods on it.
@@ -24,7 +26,7 @@ Once all fields and code are independent of Dukt Videos, uninstall it on the mig
 
 On Craft 5, install Video Picker using [Installation & Setup](docs:get-started/installation-setup). Create a Source for each provider used by existing content. OAuth connections do not transfer between plugins: authorise each Source with the account that owns or can access the videos.
 
-Change one retained Plain Text field to **Video Picker**, keeping the same handle. Make its Sources available under **Available Fields** and grant editors **Explore videos**. Confirm the field resolves existing videos before converting the remaining fields.
+Change one retained Plain Text field to **Video Picker**, keeping the same handle. On a multi-site install, set **Translation Method** again before saving. Make its Sources available under **Available Fields** and grant editors **Explore videos**. Confirm the field resolves existing videos before converting the remaining fields.
 
 ## Content Migration
 
