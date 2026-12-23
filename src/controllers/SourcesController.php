@@ -153,7 +153,7 @@ class SourcesController extends Controller
         }
 
         if (!$this->_validateDelegatedSourceChange($sourceToSave, $oldSource)) {
-            $responseSource->addErrors($sourceToSave->getErrors());
+            $this->_copySaveErrors($sourceToSave, $responseSource);
 
             return $this->asModelFailure($responseSource, Craft::t('video-picker', 'Couldn’t save source.'), 'source');
         }
@@ -174,7 +174,7 @@ class SourcesController extends Controller
         }
 
         if (!$sourcesService->saveSource($sourceToSave, true, $settingsForPersistence)) {
-            $responseSource->addErrors($sourceToSave->getErrors());
+            $this->_copySaveErrors($sourceToSave, $responseSource);
 
             return $this->asModelFailure($responseSource, Craft::t('video-picker', 'Couldn’t save source.'), 'source');
         }
@@ -310,6 +310,17 @@ class SourcesController extends Controller
         ArrayHelper::multisort($options, 'label');
 
         return $options;
+    }
+
+    /**
+     * Delegated managers get a redacted copy back, which needs the saved source's errors. Credential managers get the
+     * saved source itself, which already holds them, so copying would list every error twice.
+     */
+    private function _copySaveErrors(SourceInterface $source, SourceInterface $responseSource): void
+    {
+        if ($responseSource !== $source) {
+            $responseSource->addErrors($source->getErrors());
+        }
     }
 
     private function _validateDelegatedSourceChange(SourceInterface $source, ?SourceInterface $original): bool
