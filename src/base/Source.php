@@ -317,17 +317,11 @@ abstract class Source extends SavableComponent implements SourceInterface
     public function getExplorerSections(bool $clearCache = false): array
     {
         if ($clearCache) {
-            $this->_setExplorerCache([]);
-
-            // Clear the data cache as well for locally cached items
-            TagDependency::invalidate(Craft::$app->getCache(), $this->_getLocalCacheTag());
-            $this->_persistSourceCache();
-        }
-
-        $explorerCache = $this->_getExplorerCache();
-
-        // Use the cache of explorer data, if available
-        if ($explorerCache) {
+            // Clear the data cache for locally cached items, but keep the saved sections until the provider has returned
+            // new ones. Every editor browses from them, so a failed refresh must not lose them.
+            $this->clearLocalCache();
+        } elseif ($explorerCache = $this->_getExplorerCache()) {
+            // Use the cache of explorer data, if available
             return $explorerCache;
         }
 

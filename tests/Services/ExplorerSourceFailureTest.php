@@ -11,12 +11,14 @@ use Tests\Support\CpRequestContext;
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\controllers\VideosController;
 use verbb\videopicker\fields\VideoPickerField;
+use verbb\videopicker\services\Sources;
 use verbb\videopicker\sources\Wistia;
 
 class ExplorerFailureWistia extends Wistia
 {
     public static array $calls = [];
     public static ?string $failingHandle = null;
+    public static string $collectionName = 'Videos';
 
     public function isConnected(): bool { return true; }
 
@@ -27,7 +29,7 @@ class ExplorerFailureWistia extends Wistia
             throw new RuntimeException('Provider collection discovery failed.');
         }
 
-        return [['name' => 'Library', 'collections' => [['name' => 'Videos', 'method' => 'medias']]]];
+        return [['name' => 'Library', 'collections' => [['name' => self::$collectionName, 'method' => 'medias']]]];
     }
 }
 
@@ -85,5 +87,52 @@ it('lists allowed sources independently of provider failures and hydrates only t
             }
         }
         Craft::$app->getFields()->deleteField($field);
+    }
+});
+
+it('keeps the saved collections when a refresh fails', function() {
+    $handle = 'refreshFailure' . bin2hex(random_bytes(4));
+    $source = new ExplorerFailureWistia(['name' => $handle, 'handle' => $handle, 'enabled' => true, 'accessToken' => 'fixture']);
+
+    // A fresh source from the database, as another editor's request would load it.
+    $load = function() use ($source) {
+        VideoPicker::$plugin->set('sources', Sources::class);
+        ExplorerFailureWistia::$calls = [];
+
+        return VideoPicker::$plugin->getSources()->getSourceById($source->id);
+    };
+    $names = fn(array $sections) => array_column($sections[0]['collections'] ?? [], 'name');
+
+    try {
+        expect(VideoPicker::$plugin->getSources()->saveSource($source))->toBeTrue()
+            ->and($names($load()->getExplorerSections()))->toBe(['Videos']);
+
+        ExplorerFailureWistia::$failingHandle = $handle;
+        $refreshed = $load();
+
+        expect(fn() => $refreshed->getExplorerSections(true))->toThrow(RuntimeException::class, 'Provider collection discovery failed.')
+            ->and($names($refreshed->getExplorerSections()))->toBe(['Videos'])
+            ->and($names($load()->getExplorerSections()))->toBe(['Videos'])
+            ->and(ExplorerFailureWistia::$calls)->toBe([]);
+
+        // A refresh that works replaces them, and clearing the cache still removes them.
+        ExplorerFailureWistia::$failingHandle = null;
+        ExplorerFailureWistia::$collectionName = 'Renamed';
+
+        expect($names($load()->getExplorerSections(true)))->toBe(['Renamed'])
+            ->and($names($load()->getExplorerSections()))->toBe(['Renamed'])
+            ->and(ExplorerFailureWistia::$calls)->toBe([]);
+
+        $load()->clearExplorerCache();
+
+        expect($load()->getExplorerData(false, false)['sections'])->toBe([]);
+    } finally {
+        ExplorerFailureWistia::$failingHandle = null;
+        ExplorerFailureWistia::$collectionName = 'Videos';
+        VideoPicker::$plugin->set('sources', Sources::class);
+
+        if ($source->id) {
+            VideoPicker::$plugin->getSources()->deleteSource($source);
+        }
     }
 });
