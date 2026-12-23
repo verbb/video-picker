@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use craft\elements\GlobalSet;
+use craft\fieldlayoutelements\CustomField;
 use craft\helpers\Db;
 use craft\helpers\Json;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
 use Tests\Support\AdminUser;
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\fields\VideoPickerField;
@@ -93,7 +97,7 @@ function aliasSnapshotCleanup(YouTube|Vimeo|null $source, ?VideoPickerField $fie
 
     VideoRecord::deleteAll(['videoUrl' => [
         ALIAS_SNAPSHOT_WATCH, ALIAS_SNAPSHOT_CANONICAL, 'https://vimeo.com/12345678901', 'https://youtu.be/ABCDEFGHIJK',
-        'https://vimeo.com/123456789/913062c8ff', 'https://vimeo.com/987654321',
+        'https://vimeo.com/123456789/913062c8ff', 'https://vimeo.com/987654321', 'https://vimeo.com/192837465',
     ]]);
     Craft::$app->getCache()->flush();
 }
@@ -252,5 +256,89 @@ it('only serves a Vimeo snapshot to URLs with the same unlisted hash', function(
         }
     } finally {
         aliasSnapshotCleanup($source);
+    }
+});
+
+it('serves a public Vimeo snapshot to URLs that add a privacy hash', function() {
+    AdminUser::login();
+    $suffix = bin2hex(random_bytes(4));
+    $source = new AliasSnapshotVimeo([
+        'name' => 'Alias Vimeo ' . $suffix, 'handle' => 'aliasVimeo' . $suffix, 'enabled' => true,
+        'clientId' => 'fixture', 'clientSecret' => 'fixture',
+    ]);
+
+    try {
+        expect(VideoPicker::$plugin->getSources()->saveSource($source))->toBeTrue();
+        aliasSnapshotInsert('987654321', 'https://vimeo.com/987654321', [
+            'id' => '987654321', 'url' => 'https://vimeo.com/987654321', 'title' => 'Public video', 'sourceHandle' => $source->handle,
+        ]);
+        aliasSnapshotInsert('192837465', 'https://vimeo.com/192837465', [
+            'id' => '192837465', 'url' => 'https://vimeo.com/192837465', 'title' => 'Private video', 'private' => true, 'sourceHandle' => $source->handle,
+        ]);
+        Craft::$app->getCache()->flush();
+
+        // Vimeo embed codes add the hash to public videos' player URLs too. The provider fails,
+        // so only a matched snapshot can supply a title. The hash stays on the video and its player.
+        foreach (['https://player.vimeo.com/video/987654321?h=0a1b2c3d4e', 'https://vimeo.com/987654321/0a1b2c3d4e'] as $url) {
+            $video = (new Videos())->getVideoByUrl($url);
+            expect($video->hasErrors())->toBeFalse()
+                ->and($video->title)->toBe('Public video')
+                ->and($video->url)->toBe($url)
+                ->and($video->getEmbedUrl())->toContain('h=0a1b2c3d4e');
+        }
+
+        // A failed Refresh falls back to the same snapshot, still with the URL's hash.
+        $refreshed = (new Videos())->getVideoByUrl('https://vimeo.com/987654321/0a1b2c3d4e', true);
+        expect($refreshed->hasErrors())->toBeFalse()
+            ->and($refreshed->title)->toBe('Public video')
+            ->and($refreshed->url)->toBe('https://vimeo.com/987654321/0a1b2c3d4e');
+
+        // Private videos still resolve as they did before.
+        expect((new Videos())->getVideoByUrl('https://vimeo.com/192837465/0a1b2c3d4e')?->title)->toBeNull();
+    } finally {
+        aliasSnapshotCleanup($source);
+    }
+});
+
+it('keeps the hash a field value adds to a public Vimeo snapshot', function() {
+    AdminUser::login();
+    $suffix = bin2hex(random_bytes(4));
+    $source = new AliasSnapshotVimeo([
+        'name' => 'Alias Vimeo ' . $suffix, 'handle' => 'aliasVimeo' . $suffix, 'enabled' => true,
+        'clientId' => 'fixture', 'clientSecret' => 'fixture',
+    ]);
+    $field = new VideoPickerField(['name' => 'Alias hash', 'handle' => 'aliasHash' . $suffix]);
+    $hashed = 'https://vimeo.com/987654321/0a1b2c3d4e';
+
+    try {
+        expect(VideoPicker::$plugin->getSources()->saveSource($source))->toBeTrue()
+            ->and(Craft::$app->getFields()->saveField($field))->toBeTrue();
+
+        // Saved while the video was public. The owner has since made it unlisted, and an editor pastes its new share link.
+        aliasSnapshotInsert('987654321', 'https://vimeo.com/987654321', [
+            'id' => '987654321', 'url' => 'https://vimeo.com/987654321', 'title' => 'Public video', 'sourceHandle' => $source->handle,
+        ]);
+        $before = VideoRecord::findOne(['videoUrl' => 'https://vimeo.com/987654321'])->getAttributes();
+        Craft::$app->getCache()->flush();
+
+        $video = $field->normalizeValue($hashed);
+        expect($video->hasErrors())->toBeFalse()
+            ->and($video->title)->toBe('Public video')
+            ->and($field->serializeValue($video))->toBe($hashed)
+            ->and($video->getEmbedUrl())->toContain('h=0a1b2c3d4e');
+
+        // Saving the content doesn't copy the snapshot under the hashed URL, which would outlive the saved row.
+        $layout = new FieldLayout(['type' => GlobalSet::class]);
+        $layout->setTabs([new FieldLayoutTab(['layout' => $layout, 'name' => 'Content', 'elements' => [new CustomField($field)]])]);
+        $element = new GlobalSet();
+        $element->setFieldLayout($layout);
+        $element->setFieldValue($field->handle, $video);
+        $field->afterElementSave($element, false);
+
+        expect(VideoRecord::findOne(['videoUrl' => $hashed]))->toBeNull()
+            ->and(VideoRecord::findOne(['videoUrl' => 'https://vimeo.com/987654321'])->getAttributes())->toBe($before);
+    } finally {
+        VideoRecord::deleteAll(['videoUrl' => $hashed]);
+        aliasSnapshotCleanup($source, $field);
     }
 });

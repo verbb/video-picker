@@ -123,9 +123,11 @@ class Videos extends Component
 
         // Sources save snapshots under their own URL for a video, such as youtu.be for a
         // watch URL. Other URLs for that video use the same row, under the same rules below.
+        $keepUrl = false;
         $record ??= $this->_findAliasRecord(
             $videoUrl,
             $field instanceof VideoPickerField ? $allowedSources : VideoPicker::$plugin->getSources()->getAllEnabledSources(),
+            $keepUrl,
         );
 
         if ($record) {
@@ -179,6 +181,11 @@ class Videos extends Component
                     return $this->_videosByUrl[$memoKey] = $this->_privateCacheMiss($videoUrl, $error, $status);
                 }
 
+                // Keep an embed identity the URL adds to a public snapshot, such as a Vimeo hash.
+                if ($keepUrl) {
+                    $previous->url = $videoUrl;
+                }
+
                 $previous->cacheStatus = $status;
                 $previous->cacheError = $error;
 
@@ -203,6 +210,10 @@ class Videos extends Component
                 // Leave the shared URL row alone; try a live resolve for this field.
             } else {
                 $video = $this->_videoFromRecord($record);
+
+                if ($keepUrl) {
+                    $video->url = $videoUrl;
+                }
 
                 // Check before the snapshot is given the handle of a source this field can use.
                 $fieldScopedPrivate = $field instanceof VideoPickerField && !$this->_canFieldUseSnapshot($video, $videoUrl, $field);
@@ -333,6 +344,16 @@ class Videos extends Component
 
             if (!$replaceExisting && !$record->getIsNewRecord()) {
                 return;
+            }
+
+            // A URL that adds an embed identity to a public snapshot, such as a Vimeo hash, is served from that row.
+            // Seeding a copy under the URL would keep the snapshot past the row's own expiry.
+            if (!$replaceExisting && !$video->generic) {
+                $this->_findAliasRecord($video->url, VideoPicker::$plugin->getSources()->getAllEnabledSources(), $keepUrl);
+
+                if ($keepUrl) {
+                    return;
+                }
             }
 
             $now = new DateTime();
@@ -853,11 +874,15 @@ class Videos extends Component
      * The snapshot a source saved under its own URL for the video another URL identifies.
      * The row's URL must belong to the same source, so a matching ID from another provider
      * or Bunny library never matches, and IDs compare case-sensitively whatever the collation.
-     * The URL must also carry the same embed identity as the row, such as a Vimeo unlisted
-     * hash, so a URL without it never gets a snapshot that only the full URL would get.
+     * The URL must also carry the row's embed identity, such as a Vimeo unlisted hash, so a
+     * URL without it never gets a snapshot that only the full URL would get. A public row with
+     * no embed identity matches any URL for the video. When the URL adds one, `$keepUrl` is
+     * set, and the video served from the row keeps the URL so its player keeps the hash.
      */
-    private function _findAliasRecord(string $videoUrl, array $sources): ?VideoRecord
+    private function _findAliasRecord(string $videoUrl, array $sources, ?bool &$keepUrl = null): ?VideoRecord
     {
+        $keepUrl = false;
+
         // Sources of the same provider parse the same ID, so query each ID only once.
         $recordsById = [];
 
@@ -883,7 +908,21 @@ class Videos extends Component
 
                 $snapshot = $this->_videoFromRecord($record);
 
-                if (!$snapshot->generic && $source->getVideoEmbedOptions($snapshot) === $embedOptions) {
+                if ($snapshot->generic) {
+                    continue;
+                }
+
+                $snapshotOptions = $source->getVideoEmbedOptions($snapshot);
+
+                if ($snapshotOptions === $embedOptions) {
+                    return $record;
+                }
+
+                // A public snapshot has no embed identity to match, so a URL that adds one can use it,
+                // such as a Vimeo player URL that carries a hash for a public video.
+                if (!$snapshotOptions && !$snapshot->private) {
+                    $keepUrl = true;
+
                     return $record;
                 }
             }
@@ -945,7 +984,8 @@ class Videos extends Component
             $record = null;
         }
 
-        $record ??= $this->_findAliasRecord($videoUrl, $sources);
+        $keepUrl = false;
+        $record ??= $this->_findAliasRecord($videoUrl, $sources, $keepUrl);
 
         // Go by when the video was last fetched, as a failed refresh shortens `expiresAt` to retry sooner.
         $fetchedAt = $record ? DateTimeHelper::toDateTime($record->fetchedAt) : false;
@@ -955,6 +995,10 @@ class Videos extends Component
         }
 
         $video = $this->_videoFromRecord($record);
+
+        if ($keepUrl) {
+            $video->url = $videoUrl;
+        }
 
         if (!$this->_canFieldUseSnapshot($video, $videoUrl, $field)) {
             return null;
