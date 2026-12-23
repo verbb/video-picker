@@ -122,9 +122,7 @@ class Videos extends Component
         }
 
         // Fetch the video data from our saved database store of videos
-        $record = VideoRecord::findOne([
-            'videoUrl' => $videoUrl,
-        ]);
+        $record = $this->_findRecordByUrl($videoUrl);
 
         // Generic snapshots only serve the field fallback above. Template lookups, and
         // URLs a source has since been added for, resolve through configured sources.
@@ -909,6 +907,18 @@ class Videos extends Component
     }
 
     /**
+     * The snapshot saved under a URL. URLs compare case-sensitively whatever the collation, as Craft's
+     * `db/convert-charset` command makes the column case-insensitive again and `FilmA` would then find `Filma`. The
+     * unique index follows the collation, so {@see saveVideo()} replaces the other video's row instead of adding one.
+     */
+    private function _findRecordByUrl(string $videoUrl): ?VideoRecord
+    {
+        $record = VideoRecord::findOne(['videoUrl' => $videoUrl]);
+
+        return $record && (string)$record->videoUrl === $videoUrl ? $record : null;
+    }
+
+    /**
      * The snapshot a source saved under its own URL for the video another URL identifies.
      * The row's URL must belong to the same source, so a matching ID from another provider
      * or Bunny library never matches, and IDs compare case-sensitively whatever the collation.
@@ -1016,7 +1026,7 @@ class Videos extends Component
             return null;
         }
 
-        $record = VideoRecord::findOne(['videoUrl' => $videoUrl]);
+        $record = $this->_findRecordByUrl($videoUrl);
 
         if ($record && $this->_videoFromRecord($record)->generic) {
             $record = null;
@@ -1192,9 +1202,7 @@ class Videos extends Component
             return $video;
         }
 
-        $record = VideoRecord::findOne([
-            'videoUrl' => $videoUrl,
-        ]);
+        $record = $this->_findRecordByUrl($videoUrl);
 
         $previous = $record ? $this->_videoFromRecord($record) : null;
 
