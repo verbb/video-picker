@@ -4,6 +4,7 @@ namespace verbb\videopicker\controllers;
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
+use verbb\videopicker\helpers\Plugin as PluginHelper;
 
 use Craft;
 use craft\base\ElementInterface;
@@ -39,6 +40,9 @@ class VideosController extends Controller
     {
         $refresh = (bool)$this->request->getParam('refresh');
         $field = $this->_getVideoPickerField();
+
+        PluginHelper::closeSession();
+
         $sources = VideoPicker::$plugin->getSources()->getSourcesForField($field);
 
         // Keep source selection available even when a provider's collection request fails.
@@ -72,6 +76,8 @@ class VideosController extends Controller
         if (strcasecmp($method, 'search') === 0 && !$field->allowSearch) {
             throw new BadRequestHttpException(Craft::t('video-picker', 'Search is disabled for this field.'));
         }
+
+        PluginHelper::closeSession();
 
         // Reject browse requests for sources the field does not allow.
         $source = VideoPicker::$plugin->getSources()->getSourceByHandleForField($sourceHandle, $field);
@@ -107,6 +113,9 @@ class VideosController extends Controller
         $url = $this->request->getRequiredParam('url');
         $refresh = (bool)$this->request->getParam('refresh');
         $field = $this->_getVideoPickerField();
+
+        PluginHelper::closeSession();
+
         $video = VideoPicker::getInstance()->getVideos()->getVideoByUrl($url, $refresh, $field);
 
         if (!$video) {

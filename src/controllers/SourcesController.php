@@ -242,6 +242,8 @@ class SourcesController extends Controller
             return $this->asFailure(Craft::t('video-picker', 'Provider credentials are not configured.'));
         }
 
+        PluginHelper::closeSession();
+
         try {
             $success = $source->checkConnection(false);
 

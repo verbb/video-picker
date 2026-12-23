@@ -102,4 +102,14 @@ class Plugin
     {
         self::registerSourceConnectAsset('src/video-picker-source-connect.js');
     }
+
+    /**
+     * Call before waiting on a provider. PHP locks the session while a request has it open, so the user's other requests
+     * would wait too. Anything that writes to the session later opens it again.
+     */
+    public static function closeSession(): void
+    {
+        // Console requests don't have a session.
+        Craft::$app->get('session', false)?->close();
+    }
 }

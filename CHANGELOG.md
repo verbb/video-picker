@@ -19,6 +19,7 @@
 - Fixed Bunny Stream videos that are still encoding showing a duration of “∞” and being rejected by a field’s Minimum Duration.
 - Fixed `getEmbedHtml()` and `getEmbedUrl()` returning an empty player instead of `null` for saved videos whose source type is missing, such as after a custom source class was removed.
 - Fixed the video explorer showing “A server error occurred.” instead of a message about the provider when Dev Mode is off and a Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video or Wistia request fails.
+- Fixed other control panel requests waiting while Browse videos or a source’s connection check waited on the provider.
 - Fixed the video explorer replacing the videos already loaded with an error when loading more videos fails. They now stay, and Load More tries again.
 - Fixed Browse videos failing on MySQL databases that don’t use `utf8mb4` when a playlist, folder or collection name contained an emoji.
 - Fixed pressing Enter in a Video Picker field’s URL box or the video explorer’s search box doing nothing in the control panel.
