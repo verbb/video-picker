@@ -80,7 +80,14 @@ abstract class OAuthSource extends Source implements CredentialSourceInterface, 
 
     public function isConfigured(): bool
     {
-        return $this->clientId && $this->clientSecret;
+        return $this->getClientId() && $this->getClientSecret();
+    }
+
+    public function isUsable(): bool
+    {
+        // The client ID and secret can point to environment variables that aren't set, such as on a local copy of a site.
+        // Fields there keep showing their saved videos, though connecting again needs both.
+        return parent::isUsable() || ($this->_hasUnresolvedCredentials() && (!$this->supportsConnection() || $this->isConnected()));
     }
 
     public function isConnected(): bool
@@ -156,5 +163,14 @@ abstract class OAuthSource extends Source implements CredentialSourceInterface, 
     public function checkConnection(bool $useCache = true): bool
     {
         return $this->isConnected();
+    }
+
+
+    // Private Methods
+    // =========================================================================
+
+    private function _hasUnresolvedCredentials(): bool
+    {
+        return $this->clientId && $this->clientSecret && !($this->getClientId() && $this->getClientSecret());
     }
 }

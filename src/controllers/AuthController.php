@@ -53,6 +53,12 @@ class AuthController extends Controller
                 return $this->asFailure(Craft::t('video-picker', 'This source does not use OAuth connect.'));
             }
 
+            // Without a client ID and secret, the provider shows its own error page instead of asking to connect. A
+            // custom source that doesn't need both can say so in `isConfigured()`.
+            if (!$source->isConfigured() && !($source->getClientId() && $source->getClientSecret())) {
+                return $this->asFailure(Craft::t('video-picker', 'Provider credentials are not configured.'));
+            }
+
             $context = [
                 'sourceHandle' => $sourceHandle,
             ];

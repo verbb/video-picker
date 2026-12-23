@@ -98,7 +98,7 @@ Returns whether the source is connected. An OAuth source needs a saved token, an
 
 **Returns:** `bool`
 
-Returns whether the source is configured and, when it needs a connection, connected. This doesn’t check `enabled`, so check that too when a lookup can return disabled sources.
+Returns whether the source is configured and, when it needs a connection, connected. An OAuth source stays usable where the environment variables for its client ID and secret aren’t set, as long as it has any connection it needs, so its saved videos keep showing. This doesn’t check `enabled`, so check that too when a lookup can return disabled sources.
 :::
 
 ::: reference

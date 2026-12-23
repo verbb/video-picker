@@ -264,7 +264,7 @@ Returns the settings form shown when editing a source of this type. Pass `Source
 
 **Returns:** `bool`
 
-Returns whether the source has the settings its provider needs. Fields, the video explorer and `craft.videoPicker.getVideoByUrl()` only use configured sources, and a `CredentialsSource` can’t connect until this returns `true`. `OAuthSource` returns `true` once the client ID and secret are set. Classes extending `CredentialsSource` or `Source` must implement it, because the base classes return `false`.
+Returns whether the source has the settings its provider needs. Fields, the video explorer and `craft.videoPicker.getVideoByUrl()` only use configured sources, and a `CredentialsSource` can’t connect until this returns `true`. `OAuthSource` returns `true` once the client ID and secret are set. Where they’re environment variables that aren’t set, it returns `false`, but the source is still used if it’s connected or has no connection step. Classes extending `CredentialsSource` or `Source` must implement it, because the base classes return `false`.
 
 For a source with an `apiKey` setting, check the key is filled in. Import `craft\helpers\App` so environment variables resolve:
 

@@ -136,6 +136,7 @@ return [
   'Provider Cache Duration' => 'Provider Cache Duration',
   'Provider Configured' => 'Provider Configured',
   'Provider not configured' => 'Provider not configured',
+  'Provider credentials are not configured.' => 'Provider credentials are not configured.',
   'Provider Search Cache Duration' => 'Provider Search Cache Duration',
   'Proxy Redirect URI' => 'Proxy Redirect URI',
   'Replay the video when it ends.' => 'Replay the video when it ends.',
