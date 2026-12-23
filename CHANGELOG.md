@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed `craft.videoPicker.getVideoByUrl()` asking the provider again on every page view for a video it couldn’t find or fetch. Failed lookups are now remembered for a minute.
+- Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
 
 ## 2.3.0 - 2026-12-19
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use verbb\videopicker\VideoPicker;
+use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\records\Video as VideoRecord;
 use verbb\videopicker\sources\Vimeo;
 use verbb\videopicker\sources\YouTube;
@@ -48,6 +49,12 @@ it('reads the video ID from YouTube URLs', function(string $url, ?string $expect
     'shared watch' => ['https://www.youtube.com/watch?feature=shared&v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
     'desktop watch' => ['https://www.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
     'privacy enhanced embed' => ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?wmode=transparent', 'dQw4w9WgXcQ'],
+    'capitalised host' => ['https://www.YouTube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'capitalised short link' => ['https://YOUTU.BE/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'capitalised privacy enhanced embed' => ['https://www.YouTube-nocookie.com/embed/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'capitalised without a scheme' => ['Youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    'capital V after v' => ['https://www.youtube.com/watch?v=AAAAAAAAAAA&V=BBBBBBBBBBB', 'AAAAAAAAAAA'],
+    'capital V after v and a capitalised host' => ['https://www.YouTube.com/watch?v=AAAAAAAAAAA&feature=x&V=BBBBBBBBBBB', 'AAAAAAAAAAA'],
     'channel' => ['https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw', null],
     'watch without a video' => ['https://www.youtube.com/watch?feature=shared', null],
 ]);
@@ -61,6 +68,9 @@ it('reads the video ID from Vimeo URLs', function(string $url, ?string $expected
     'showcase' => ['https://vimeo.com/showcase/1234567/video/123456789', '123456789'],
     'showcase with a custom URL' => ['https://vimeo.com/showcase/product-tour/video/123456789', '123456789'],
     'showcase without a video' => ['https://vimeo.com/showcase/1234567', null],
+    'capitalised host' => ['https://Vimeo.com/123456789', '123456789'],
+    'capitalised player' => ['https://Player.Vimeo.com/video/123456789', '123456789'],
+    'capitalised without a scheme' => ['Vimeo.com/123456789', '123456789'],
 ]);
 
 it('resolves live stream and showcase URLs through their source', function(string $sourceClass, string $url, string $id) {
@@ -86,4 +96,45 @@ it('resolves live stream and showcase URLs through their source', function(strin
 })->with([
     'YouTube live stream' => [UrlShapesYouTube::class, 'https://www.youtube.com/live/aBcDeFgHiJk?si=abc', 'aBcDeFgHiJk'],
     'Vimeo showcase' => [UrlShapesVimeo::class, 'https://vimeo.com/showcase/1234567/video/987654321', '987654321'],
+    'YouTube capitalised host' => [UrlShapesYouTube::class, 'https://www.YouTube.com/watch?v=aBcDeFgHiJk', 'aBcDeFgHiJk'],
+    'Vimeo capitalised host' => [UrlShapesVimeo::class, 'https://Vimeo.com/987654321', '987654321'],
+]);
+
+it('resolves capitalised hosts through the source in a Video Picker field', function(string $sourceClass, string $url, string $id) {
+    $sources = VideoPicker::$plugin->getSources();
+    $suffix = bin2hex(random_bytes(4));
+    $field = new VideoPickerField(['name' => 'URL shapes ' . $suffix, 'handle' => 'urlShapes' . $suffix]);
+    $source = new $sourceClass(['name' => 'URL shapes ' . $suffix, 'handle' => 'urlShapes' . $suffix, 'enabled' => true, 'clientId' => 'fixture', 'clientSecret' => 'fixture', 'fields' => '*']);
+    $settings = VideoPicker::$plugin->getSettings();
+    $allowedDomains = $settings->embedAllowedDomains;
+
+    try {
+        // A URL the source misses falls back to generic discovery, which this refuses before any request.
+        $settings->embedAllowedDomains = ['example.com'];
+        expect(Craft::$app->getFields()->saveField($field))->toBeTrue()
+            ->and($sources->saveSource($source))->toBeTrue();
+
+        $video = $field->normalizeValue($url);
+
+        expect($video)->not->toBeNull()
+            ->and($video->hasErrors())->toBeFalse()
+            ->and($video->generic)->toBeFalse()
+            ->and((string)$video->id)->toBe($id)
+            ->and($video->sourceHandle)->toBe($source->handle);
+    } finally {
+        $settings->embedAllowedDomains = $allowedDomains;
+
+        if ($source->id) {
+            $sources->deleteSource($source);
+        }
+
+        if ($field->id) {
+            Craft::$app->getFields()->deleteField($field);
+        }
+
+        VideoRecord::deleteAll(['videoId' => $id]);
+    }
+})->with([
+    'YouTube' => [UrlShapesYouTube::class, 'https://www.YouTube.com/watch?v=aBcDeFgHiJk', 'aBcDeFgHiJk'],
+    'Vimeo' => [UrlShapesVimeo::class, 'https://Vimeo.com/987654321', '987654321'],
 ]);
