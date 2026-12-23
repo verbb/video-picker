@@ -49,6 +49,7 @@
 - Fixed an empty badge showing on the thumbnail of videos with no duration, in Video Picker fields and Browse videos.
 - Fixed Video Picker fields showing “1 plays” for a video with one play, “1000K plays” just below a million, and a full stop in shortened play counts for locales that use a decimal comma.
 - Fixed element index, relation field and card thumbnails from Video Picker fields always loading YouTube and Vimeo’s 640px image, instead of the smallest stored size that fills the thumbnail.
+- Fixed clicking a Video Picker field’s label focusing a different Video Picker field in Matrix blocks, slideouts and Live Preview.
 - Fixed section and collection names in the video explorer not being translated.
 - Fixed the Video Picker field not being translated when it’s read-only, such as on an entry revision.
 - Fixed connecting a YouTube or Vimeo source signing you out of the control panel when `sameSiteCookieValue` is set to `Strict`.

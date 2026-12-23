@@ -217,17 +217,30 @@ export class VideoPickerInput {
 
     /**
      * Wire Craft’s field <label> to pk-input.
-     * `label[for]` must match the host id (click-to-focus). The shadow <input> also
+     * `label[for]` must match the host id (click-to-focus). Craft namespaces both on the
+     * server, so move the id from the root, which a label can't focus. The shadow <input> also
      * needs aria-label — pk-input does not forward host labelling into its textbox,
      * so without this the accessible name falls back to the placeholder.
      */
     private associateCraftFieldLabel(): void {
         const field = this.root.closest('.field');
         const label = field?.querySelector<HTMLLabelElement>('.heading label');
-        const forId = label?.getAttribute('for') || this.settings.inputId;
+        const labelFor = label?.getAttribute('for');
+        const target = labelFor ? document.getElementById(labelFor) : null;
+        let inputId = this.root.id || this.settings.inputId;
 
-        if (forId) {
-            this.urlInput.id = forId;
+        if (labelFor && (!target || target === this.root)) {
+            // Also covers a label given its own id, which matches nothing here until the URL input takes it.
+            inputId = labelFor;
+        } else if (label && target && !field?.contains(target)) {
+            // Another copy of the field already has that id, so the label would focus that one.
+            inputId = this.root.id || Craft.formatInputId(this.valueInput.name);
+            label.setAttribute('for', inputId);
+        }
+
+        if (inputId) {
+            this.root.removeAttribute('id');
+            this.urlInput.id = inputId;
         }
 
         const name = label?.textContent?.replace(/\s+/g, ' ').trim();

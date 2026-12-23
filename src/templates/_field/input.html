@@ -1,7 +1,9 @@
 {# Posted value lives on this native input so Craft FormObserver / ElementEditor
    (jQuery serialize) can see it. `name` is the raw field handle — CustomField’s
    namespaceInputs(..., 'fields') rewrites it to fields[handle]. pk-input is
-   chrome-only and stays nameless. #}
-<div class="vp-input-component" data-video-picker-auto-mount="input" data-settings="{{ componentSettings }}">
+   chrome-only and stays nameless. The `id` is the label’s `for`, namespaced along
+   with it so both are unique on the page. The script moves it to the pk-input. It’s
+   optional, for a field class that renders this template itself. #}
+<div{% if id ?? null %} id="{{ id }}"{% endif %} class="vp-input-component" data-video-picker-auto-mount="input" data-settings="{{ componentSettings }}">
     <input type="hidden" data-video-picker-value name="{{ name }}" value="{{ value }}">
 </div>

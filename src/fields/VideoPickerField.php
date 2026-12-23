@@ -233,8 +233,9 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             $sourceWarning = '';
         }
 
-        // Control id: unsuffixed handle id. CustomField’s namespaceInputs rewrites
-        // label[for]; JS syncs pk-input to that for (see associateCraftFieldLabel).
+        // Control id: unsuffixed handle id. CustomField’s namespaceInputs only rewrites label[for]
+        // when an element here has that id, so the template renders it and JS moves it to the
+        // pk-input (see associateCraftFieldLabel).
         // elementId/siteId bind AJAX to canView + layout membership (SEC access boundary).
         $componentSettings = [
             'inputId' => $this->getInputId(),
@@ -255,6 +256,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         ];
 
         return $view->renderTemplate('video-picker/_field/input', [
+            'id' => $this->getInputId(),
             'name' => $this->handle,
             'value' => $urlValue,
             'componentSettings' => Json::encode($componentSettings, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),

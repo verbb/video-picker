@@ -131,6 +131,40 @@ it.each([
     expect(input.loadingVideo).toBe(false);
 });
 
+it.each([
+    { state: 'the id Craft namespaced with the label', rootId: 'fields-blocks-1-fields-video', labelFor: 'fields-blocks-1-fields-video', found: 'root', expected: 'fields-blocks-1-fields-video' },
+    { state: 'the label’s own id when nothing has it', rootId: 'fields-video', labelFor: 'promoVideo', found: null, expected: 'promoVideo' },
+    { state: 'its own id when another copy of the field has the label’s', rootId: 'fields-blocks-2-fields-video', labelFor: 'promoVideo', found: 'elsewhere', expected: 'fields-blocks-2-fields-video', relabelled: true },
+    { state: 'an id from its posted name when it has none and another copy has the label’s', rootId: '', labelFor: 'video', found: 'elsewhere', expected: 'fields-blocks-2-fields-video', relabelled: true },
+    { state: 'its own id when the closest label is for something else in that field', rootId: 'fields-rows-1-video', labelFor: 'fields-rows', found: 'field', expected: 'fields-rows-1-video' },
+    { state: 'the settings’ id without a label', rootId: '', labelFor: null, found: null, expected: 'video' },
+])('gives the URL input $state', ({ rootId, labelFor, found, expected, relabelled = false }) => {
+    const { input } = fixture();
+    vi.stubGlobal('customElements', { whenDefined: () => new Promise(() => {}) });
+    vi.stubGlobal('requestAnimationFrame', vi.fn());
+    Craft.formatInputId = vi.fn(() => 'fields-blocks-2-fields-video');
+    const label = labelFor && { getAttribute: () => labelFor, setAttribute: vi.fn(), textContent: ' Featured  Video ' };
+    const inField = {};
+    input.root = {
+        id: rootId,
+        removeAttribute(name: string) { if (name === 'id') this.id = ''; },
+        closest: () => ({ querySelector: () => label, contains: (element: unknown) => [input.root, inField].includes(element) }),
+    };
+    vi.stubGlobal('document', { getElementById: () => ({ root: input.root, field: inField, elsewhere: {} })[found ?? ''] ?? null });
+    input.settings.inputId = 'video';
+    input.valueInput.name = 'fields[blocks][2][fields][video]';
+    input.urlInput = { id: '', setAttribute: vi.fn(), querySelector: () => null };
+    input.associateCraftFieldLabel();
+
+    expect(input.urlInput.id).toBe(expected);
+    // One element per id, or the label focuses nothing.
+    expect(input.root.id).toBe('');
+    if (label) {
+        expect(label.setAttribute.mock.calls).toEqual(relabelled ? [['for', expected]] : []);
+        expect(input.urlInput.setAttribute).toHaveBeenCalledWith('aria-label', 'Featured Video');
+    }
+});
+
 it.each([true, false])('offers explorer previews only when the field shows previews (%s)', (showPreview) => {
     const { input } = fixture();
     input.enablePreview = showPreview;
