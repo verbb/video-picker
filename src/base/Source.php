@@ -924,7 +924,9 @@ abstract class Source extends SavableComponent implements SourceInterface
 
         $this->_normalizeSourceCache();
 
-        Db::update('{{%video_picker_sources}}', ['cache' => Json::encode($this->cache)], ['id' => $this->id]);
+        // Escape Unicode, as video snapshots do. An emoji in a playlist name can't be saved as is in a utf8mb3 table, which
+        // MySQL sites upgraded from Craft 4 can still have.
+        Db::update('{{%video_picker_sources}}', ['cache' => Json::encode($this->cache, 0)], ['id' => $this->id]);
     }
 
     private function _deleteLegacyConnectionCache(): void
