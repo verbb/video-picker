@@ -463,15 +463,15 @@ class Sources extends Component
             throw $e;
         }
 
+        // Clear request memo first, so `afterDeleteSource` listeners don't get the deleted source from the service.
+        $this->_sources = null;
+
         // Fire an 'afterDeleteSource' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_SOURCE)) {
             $this->trigger(self::EVENT_AFTER_DELETE_SOURCE, new SourceEvent([
                 'source' => $source,
             ]));
         }
-
-        // Clear caches
-        $this->_sources = null;
 
         return true;
     }

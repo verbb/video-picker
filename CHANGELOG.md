@@ -41,6 +41,7 @@
 - Fixed validation errors being listed twice on a source’s edit page when saving failed.
 - Fixed a source’s **Provider** settings not showing their errors after a refused save when `config/video-picker.php` sets one of its credentials directly.
 - Fixed a source’s edit page showing it as not connected, and the current time for its dates, after a save was refused.
+- Fixed `afterDeleteSource` event listeners still getting the deleted source from `getAllSources()`, `getSourceById()` and `getSourceByHandle()`.
 - Fixed sources with the handle `new` being impossible to edit, as that handle is now reserved.
 - Fixed users with Access Video Picker but not the Sources permission getting a Video Picker item in the control panel sidebar that only opened a “User is not authorized to perform this action.” error.
 - Fixed the Videos Per Page and cache duration plugin settings saving a different number when a value was entered with a comma, such as “86,400” saving as 86.
