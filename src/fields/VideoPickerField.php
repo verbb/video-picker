@@ -543,7 +543,8 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
 
         $duration = $video->duration;
 
-        if ($duration !== null) {
+        // Zero means a live stream, which has no length to check, as for a video whose length isn't known.
+        if ($duration) {
             if ($this->minDuration !== null && $duration < $this->minDuration) {
                 return Craft::t('video-picker', 'This video is shorter than the minimum duration for this field.');
             }

@@ -10,7 +10,7 @@ Create a field under **Settings → Fields**, name it Featured Video and give it
 
 Enable **Show Explorer** when editors should browse the provider's library, and **Allow URL Input** when they should paste a known URL. With **Allow URL Input** on, use **Placeholder** for a prompt such as “Paste a product video URL”. **Show Preview** lets editors check their selection, and **Show Provider Icon** identifies the video platform beside it.
 
-For a public product page, enable **Public Videos Only** to exclude private videos from browsing where supported and reject private URL selections. Set **Minimum Duration** and **Maximum Duration** in seconds when the page requires a particular video length; these limits apply when the provider supplies a duration.
+For a public product page, enable **Public Videos Only** to exclude private videos from browsing where supported and reject private URL selections. Set **Minimum Duration** and **Maximum Duration** in seconds when the page requires a particular video length; these limits apply when the provider supplies a duration, so they don't apply to live streams.
 
 **Allow Search** lets editors search in the explorer. Leave **Videos Per Page** blank to use the plugin default, or set a field-specific page size. **Video Sort** orders the videos on the loaded page, so it does not reorder the provider's entire library.
 
