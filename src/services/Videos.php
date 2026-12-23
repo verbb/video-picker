@@ -489,13 +489,21 @@ class Videos extends Component
      */
     public function renameSourceHandle(string $previousHandle, ?string $handle, bool $privateOnly = false): void
     {
-        $query = VideoRecord::find()
-            ->select(['id', 'data'])
+        // Batch snapshots to keep source edits bounded even for a large library. Read only the matching IDs up front,
+        // because `batch()` on a buffered MySQL connection still loads every matching row's `data` at once, and an
+        // unbuffered connection wouldn't see the source save's earlier changes in this transaction.
+        $ids = VideoRecord::find()
+            ->select(['id'])
             ->where(['like', 'data', $previousHandle])
-            ->asArray();
+            ->column();
 
-        // Batch snapshots to keep source edits bounded even for a large library.
-        foreach ($query->batch(100) as $rows) {
+        foreach (array_chunk($ids, 100) as $chunk) {
+            $rows = VideoRecord::find()
+                ->select(['id', 'data'])
+                ->where(['id' => $chunk])
+                ->asArray()
+                ->all();
+
             foreach ($rows as $row) {
                 $data = Json::decode($row['data']);
 
