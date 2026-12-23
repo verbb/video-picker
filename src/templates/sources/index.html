@@ -43,6 +43,20 @@
 {% endblock %}
 
 {% if not firstRun %}
+{% do view.registerTranslations('app', [
+    'Handle',
+    'Name',
+    'Status',
+]) %}
+{% do view.registerTranslations('video-picker', [
+    'Connected',
+    'Disabled',
+    'Disconnected',
+    'Enabled',
+    'No sources exist yet.',
+    'Provider',
+]) %}
+
 {% set tableData = [] %}
 
 {% for source in sources %}
@@ -68,14 +82,14 @@
                 return '<span class="status disabled"></span>' + Craft.t('video-picker', 'Disabled');
             }
         } },
-        { name: 'connected', title: Craft.t('app', 'Connected'), callback: function(value) {
+        { name: 'connected', title: Craft.t('video-picker', 'Connected'), callback: function(value) {
             if (value) {
                 return '<span class="status on"></span>' + Craft.t('video-picker', 'Connected');
             } else {
                 return '<span class="status disabled"></span>' + Craft.t('video-picker', 'Disconnected');
             }
         } },
-        { name: 'provider', title: Craft.t('app', 'Provider'), callback: function(provider) {
+        { name: 'provider', title: Craft.t('video-picker', 'Provider'), callback: function(provider) {
             let $icon = '';
 
             if (!provider) {
