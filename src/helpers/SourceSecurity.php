@@ -152,6 +152,9 @@ class SourceSecurity
 
             if ($displaySource === $source) {
                 $displaySource = clone $source;
+
+                // Cloning drops validation errors. Keep them so the provider's settings can show them.
+                $displaySource->addErrors($source->getErrors());
             }
 
             $displaySource->{$attribute} = self::_redactedValue($overrides[$attribute]);
