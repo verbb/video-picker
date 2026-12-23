@@ -78,6 +78,8 @@ export class VideoPickerInput {
     /** SSR native control Craft serializes / posts (name = inputName). */
     private valueInput!: HTMLInputElement;
     private previewHost!: HTMLElement;
+    /** Tells screen readers which video a URL turned out to be. It stays in place while the preview is rebuilt. */
+    private liveRegion!: HTMLElement;
     private browseButton: HTMLElement | null = null;
     /** The preview card's Refresh, which is rebuilt with the card. */
     private refreshButton: HTMLElement | null = null;
@@ -195,12 +197,20 @@ export class VideoPickerInput {
         this.previewHost.className = 'vp-preview-host';
         this.wrap.appendChild(this.previewHost);
 
+        this.liveRegion = document.createElement('div');
+        this.liveRegion.className = 'vp-sr-only';
+        this.liveRegion.setAttribute('role', 'status');
+        this.wrap.appendChild(this.liveRegion);
+
         // Value input first so serialize order stays stable if other named nodes appear later.
         this.root.append(this.valueInput, this.wrap);
         this.syncBusyState();
     }
 
-    /** Reflect in-flight URL fetch without polite live spam (fetch runs on every keystroke). */
+    /**
+     * Mark the field as busy during a lookup. Screen readers don't announce this, and the lookup isn't announced on
+     * purpose, because one can start with every keystroke. Only its result is, once.
+     */
     private syncBusyState(): void {
         this.wrap.toggleAttribute('aria-busy', this.loadingVideo);
         this.previewHost.toggleAttribute('aria-busy', this.loadingVideo);
@@ -458,7 +468,7 @@ export class VideoPickerInput {
         if (this.loadingVideo) {
             const loading = document.createElement('div');
             loading.className = 'vp-single-video-container';
-            // aria-busy on the host announces progress; keep the spinner decorative.
+            // The lookup's result is announced, so keep the spinner decorative.
             const spinner = document.createElement('pk-spinner');
             // BEFORE `.vp-loading` ::after is 1rem — kit `xs`. (`sm`/omit = 1.5rem, too large here.)
             spinner.setAttribute('size', 'xs');
@@ -742,6 +752,7 @@ export class VideoPickerInput {
             elementId: this.settings.elementId,
             siteId: this.settings.siteId,
             allowSearch: this.allowSearch,
+            devMode: this.settings.devMode,
             video: this.currentVideo,
             onSelect: (video) => {
                 this.cancelVideoFetch();
@@ -752,7 +763,6 @@ export class VideoPickerInput {
                 if (this.urlInput) {
                     this.urlInput.value = video.url ?? '';
                 }
-            devMode: this.settings.devMode,
                 this.syncPreview();
             },
             // Show Preview off also turns off previews in the explorer, so don't offer them there.
@@ -829,6 +839,9 @@ export class VideoPickerInput {
                 } else {
                     this.currentVideo = response.data;
                     this.resolvedUrl = requestedUrl;
+                    this.liveRegion.textContent = Craft.t('video-picker', 'Video found: {title}', {
+                        title: response.data.title?.trim() || requestedUrl,
+                    });
                 }
             })
             .catch((error: unknown) => {
@@ -858,5 +871,7 @@ export class VideoPickerInput {
         this.debouncedFetchVideo.cancel();
         this.requestVersion++;
         this.loadingVideo = false;
+        // It names a video that's no longer selected, or one being looked up again, which is a change to announce.
+        this.liveRegion.textContent = '';
     }
 }

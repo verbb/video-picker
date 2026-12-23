@@ -78,6 +78,7 @@ class VideoPickerAsset extends AssetBundle
                 'Video',
                 'Play preview',
                 'Video preview',
+                'Video found: {title}',
                 'Loading…',
                 'Loading sources…',
                 'Loading videos…',

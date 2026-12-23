@@ -101,6 +101,7 @@
 - Fixed live streams being refused by a field’s Minimum Duration.
 - Fixed YouTube playlist URLs being refused as a video that couldn’t be found when a YouTube source is enabled.
 - Fixed YouTube’s embed URLs for playlists and channel live streams being read as a video’s URL.
+- Fixed screen readers not announcing the video found for a URL entered in a Video Picker field.
 
 ## 2.3.0 - 2026-12-19
 

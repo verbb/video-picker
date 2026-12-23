@@ -29,7 +29,7 @@ function fixture() {
         valueInput: { value: 'https://vimeo.com/1', dispatchEvent: vi.fn() },
         currentVideo: null, videoError: null, loadingVideo: false,
         enableExplorer: true, allowLookup: true, explorerOpen: false, requestVersion: 0,
-        syncPreview: vi.fn(), debouncedFetchVideo: { cancel: vi.fn() },
+        syncPreview: vi.fn(), debouncedFetchVideo: { cancel: vi.fn() }, liveRegion: { textContent: '' },
     });
     return { input, requests };
 }
@@ -52,6 +52,35 @@ it('shows an explorer selection immediately while an older URL lookup finishes',
     await settle();
     expect(input.currentVideo).toEqual(selected);
     expect(input.loadingVideo).toBe(false);
+});
+
+it('announces the video a URL turned out to be, until the selection changes', async () => {
+    const { input, requests } = fixture();
+    vi.stubGlobal('Craft', { ...Craft, t: (_category: string, message: string, params: Record<string, string> = {}) => message.replace('{title}', params.title) });
+    input.fetchVideo();
+    expect(input.liveRegion.textContent).toBe('');
+    requests[0].resolve({ data: { url: 'https://vimeo.com/1', title: 'Product tour' } });
+    await settle();
+    expect(input.liveRegion.textContent).toBe('Video found: Product tour');
+
+    // A refresh empties it first, so the same title is announced again.
+    input.fetchVideo(true);
+    expect(input.liveRegion.textContent).toBe('');
+    requests[1].resolve({ data: { url: 'https://vimeo.com/1', title: '' } });
+    await settle();
+    expect(input.liveRegion.textContent).toBe('Video found: https://vimeo.com/1');
+
+    input.removeVideo();
+    expect(input.liveRegion.textContent).toBe('');
+});
+
+it('leaves a failed lookup to the error alert', async () => {
+    const { input, requests } = fixture();
+    input.fetchVideo();
+    requests[0].resolve({ data: { error: 'Unable to find the video.' } });
+    await settle();
+    expect(input.videoError).toBe('Unable to find the video.');
+    expect(input.liveRegion.textContent).toBe('');
 });
 
 it('cancels a queued URL lookup when the explorer supplies the selection', () => {
