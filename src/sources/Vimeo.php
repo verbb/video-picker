@@ -105,7 +105,7 @@ class Vimeo extends OAuthSource
         $data = $this->cachedVideoRequest('GET', 'videos/' . $id, [
             'query' => [
                 // Omit download/review_link/files — unused and sensitive when stored in Video::$raw.
-                'fields' => 'created_time,description,duration,height,link,name,pictures,privacy,stats,uri,user,width',
+                'fields' => 'created_time,description,duration,height,link,name,pictures,privacy,stats,type,uri,user,width',
             ],
         ]);
 
@@ -285,7 +285,7 @@ class Vimeo extends OAuthSource
     private function _performVideosRequest(string $uri, array $params = []): array
     {
         $query = $this->_queryFromParams($params);
-        $query['fields'] = 'created_time,description,duration,height,link,name,pictures,privacy,stats,uri,user,width';
+        $query['fields'] = 'created_time,description,duration,height,link,name,pictures,privacy,stats,type,uri,user,width';
 
         $data = $this->cachedRequest('GET', $uri, [
             'query' => $query,
@@ -353,7 +353,7 @@ class Vimeo extends OAuthSource
         $video->url = $this->_videoUrl($data, (string)$video->id);
         $video->width = $data['width'] ?? null;
         $video->height = $data['height'] ?? null;
-        $video->duration = $data['duration'] ?? null;
+        $video->duration = $this->_parseDuration($data);
 
         if (in_array(($data['privacy']['view'] ?? ''), ['nobody', 'contacts', 'password', 'users', 'team', 'disable'])) {
             $video->private = true;
@@ -368,6 +368,17 @@ class Vimeo extends OAuthSource
         }
 
         return $video;
+    }
+
+    /**
+     * Vimeo reports a duration of 0 until it has calculated it, such as while a video is processing. Here 0 means a live
+     * stream, so only live events keep it.
+     */
+    private function _parseDuration(array $data): ?int
+    {
+        $duration = $data['duration'] ?? null;
+
+        return $duration || ($data['type'] ?? null) === 'live' ? $duration : null;
     }
 
     /**

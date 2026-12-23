@@ -22,7 +22,7 @@
 - Fixed video URLs that differ only in letter case saving the wrong video after running Craft’s `db/convert-charset` command.
 - Fixed Vimeo videos that only people at your company can watch (“Anyone at [Company]”) not being treated as private.
 - Fixed private Dailymotion videos being embedded with their public ID, which Dailymotion says not to use for private videos.
-- Fixed Bunny Stream videos that are still encoding showing a duration of “∞” and being rejected by a field’s Minimum Duration.
+- Fixed Bunny Stream and Vimeo videos that are still processing showing a duration of “∞” and being rejected by a field’s Minimum Duration.
 - Fixed Cloudflare Stream, Mux and Wistia videos missing their width and height.
 - Fixed Dailymotion videos missing their `authorUsername`.
 - Fixed `getEmbedHtml()` and `getEmbedUrl()` returning an empty player instead of `null` for saved videos whose source type is missing, such as after a custom source class was removed.
