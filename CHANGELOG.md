@@ -92,6 +92,7 @@
 - Fixed column headings and statuses in the sources table not being translated.
 - Fixed a source’s `getVideoById()` and `getVideos()` causing an error page when the provider refused to renew the source’s connection, such as when a YouTube refresh token had expired. They now return `null` and an empty array.
 - Fixed **Browse videos** showing a server error instead of asking for the source to be connected when the provider refused to renew its connection.
+- Fixed Browse videos showing “A server error occurred.” instead of naming the source when Dev Mode is off and a YouTube or Vimeo request fails.
 
 ## 2.3.0 - 2026-12-19
 

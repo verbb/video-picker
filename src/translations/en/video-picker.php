@@ -247,5 +247,6 @@ return [
   'Connect your first video source' => 'Connect your first video source',
   '{collection} on {source} has no videos this field can use.' => '{collection} on {source} has no videos this field can use.',
   '{source} has no videos this field can use.' => '{source} has no videos this field can use.',
+  'Unable to load videos from “{source}”.' => 'Unable to load videos from “{source}”.',
   '“{source}” isn’t connected, so its videos can’t be loaded. Someone who manages sources needs to connect it.' => '“{source}” isn’t connected, so its videos can’t be loaded. Someone who manages sources needs to connect it.',
 ];

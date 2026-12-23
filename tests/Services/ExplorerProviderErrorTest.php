@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use craft\elements\GlobalSet;
 use craft\fieldlayoutelements\CustomField;
@@ -60,6 +62,26 @@ class ExplorerProviderErrorYouTube extends YouTube
         self::$connected = false;
 
         throw new OAuthTokenRefreshException('Refused.');
+    }
+}
+
+// A connected YouTube source whose requests fail with whatever Auth's client throws.
+class ExplorerFailingYouTube extends YouTube
+{
+    public static ?Throwable $error = null;
+
+    public function isConfigured(): bool
+    {
+        return true;
+    }
+    public function isConnected(): bool
+    {
+        return true;
+    }
+
+    public function request(string $method = 'GET', string $uri = '', array $options = []): mixed
+    {
+        throw self::$error;
     }
 }
 
@@ -179,6 +201,24 @@ describe('Browse videos provider errors', function() {
         'a collection' => ['get-videos', ['source' => '{source}', 'method' => 'uploads', 'options' => []]],
         'a search' => ['get-videos', ['source' => '{source}', 'method' => 'search', 'options' => ['q' => 'cats']]],
         'the source’s collections' => ['get-sources', ['hydrate' => '{source}', 'refresh' => true]],
+    ]);
+
+    it('names an OAuth source when its request fails', function(string $action, array $params, Throwable $error) {
+        ExplorerFailingYouTube::$error = $error;
+        $source = new ExplorerFailingYouTube(['clientId' => 'fixture', 'clientSecret' => 'fixture']);
+        $response = videoPickerExplorerProviderError($action, $params, false, $source);
+
+        expect($response)->toBeInstanceOf(craft\web\Response::class)
+            ->and($response->getStatusCode())->toBe(400)
+            ->and($response->data['message'] ?? null)->toBe("Unable to load videos from “{$source->name}”.");
+
+        expect(videoPickerExplorerProviderError($action, $params, true, new ExplorerFailingYouTube(['clientId' => 'fixture', 'clientSecret' => 'fixture'])))->toBe($error);
+    })->with([
+        'a collection' => ['get-videos', ['source' => '{source}', 'method' => 'uploads', 'options' => []]],
+        'the source’s collections' => ['get-sources', ['hydrate' => '{source}', 'refresh' => true]],
+    ])->with([
+        'a used-up quota' => fn() => new ClientException('quotaExceeded', new Request('GET', 'youtube/v3/channels'), new Response(403, [], '{"error":{"message":"quotaExceeded"}}')),
+        'a missing token' => fn() => new Exception('Unable to make an OAuth request without a stored token.'),
     ]);
 
     it('leaves the full exception for Craft to show when exception details are on', function() {

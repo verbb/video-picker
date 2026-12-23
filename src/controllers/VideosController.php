@@ -2,6 +2,7 @@
 namespace verbb\videopicker\controllers;
 
 use verbb\videopicker\VideoPicker;
+use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\helpers\Plugin as PluginHelper;
@@ -12,11 +13,14 @@ use craft\base\FieldInterface;
 use craft\web\Controller;
 use craft\web\ErrorHandler;
 
+use yii\base\UserException;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 use verbb\auth\exceptions\OAuthTokenRefreshException;
+
+use Exception;
 
 class VideosController extends Controller
 {
@@ -59,7 +63,7 @@ class VideosController extends Controller
                 $data[] = $source->getExplorerData($refresh && $includeSections, $includeSections);
             }
         } catch (ProviderException $e) {
-            return $this->_asProviderFailure($e);
+            return $this->_asFailedRequest($e, $e->getReason());
         } catch (OAuthTokenRefreshException $e) {
             // `asFailure()` only answers JSON requests, so anything else keeps Craft's error page.
             if (!$this->request->getAcceptsJson()) {
@@ -67,6 +71,8 @@ class VideosController extends Controller
             }
 
             return $this->asFailure(VideoPicker::$plugin->getSources()->getNotConnectedError($source));
+        } catch (Exception $e) {
+            return $this->_asOAuthFailure($e, $source);
         }
 
         return $this->asJson($data);
@@ -100,7 +106,9 @@ class VideosController extends Controller
         try {
             $videosResponse = $source->getVideos($method, $options, $field->resolveVideosPerPage());
         } catch (ProviderException $e) {
-            return $this->_asProviderFailure($e);
+            return $this->_asFailedRequest($e, $e->getReason());
+        } catch (Exception $e) {
+            return $this->_asOAuthFailure($e, $source);
         }
 
         // An OAuth source returns nothing when the provider refuses its token, which also disconnects it.
@@ -165,7 +173,7 @@ class VideosController extends Controller
      * provider refused. Show the provider's reason instead, as Connect does, and leave the full exception to Craft when
      * it would show the details anyway.
      */
-    private function _asProviderFailure(ProviderException $e): Response
+    private function _asFailedRequest(Exception $e, string $message): Response
     {
         $errorHandler = Craft::$app->getErrorHandler();
 
@@ -176,7 +184,23 @@ class VideosController extends Controller
 
         $errorHandler->logException($e);
 
-        return $this->asFailure($e->getReason());
+        return $this->asFailure($message);
+    }
+
+    /**
+     * OAuth requests throw whatever went wrong, such as a used-up quota or a timeout, and none of it is written for
+     * editors. Name the source instead, so they have something to pass on. The log has the details.
+     */
+    private function _asOAuthFailure(Exception $e, SourceInterface $source): Response
+    {
+        // Craft already shows the message of a `UserException`.
+        if (!$source::supportsOAuthConnection() || $e instanceof UserException) {
+            throw $e;
+        }
+
+        return $this->_asFailedRequest($e, Craft::t('video-picker', 'Unable to load videos from “{source}”.', [
+            'source' => Craft::t('site', (string)$source->name),
+        ]));
     }
 
     /**
