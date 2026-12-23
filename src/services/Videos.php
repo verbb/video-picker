@@ -66,11 +66,14 @@ class Videos extends Component
      */
     private const LOOKUP_FAILURE_BACKOFF = 'PT1M';
 
+    /** Most lookups the video memo keeps, so long console runs don't hold every video they load. */
+    private const MEMO_LIMIT = 100;
+
 
     // Properties
     // =========================================================================
 
-    /** Request-local memo for normalization and repeated lookups. */
+    /** Memo of recent lookups for normalization and repeated reads. */
     private array $_videosByUrl = [];
 
     /** Request-local results of the player host check, which looks the host up in DNS. */
@@ -87,6 +90,12 @@ class Videos extends Component
 
         if (!$clearCache && array_key_exists($memoKey, $this->_videosByUrl)) {
             return $this->_videosByUrl[$memoKey];
+        }
+
+        // One process can load thousands of videos, as `resave/entries` does. Elements keep their own values,
+        // so the memo only needs recent lookups, and dropping the oldest keeps every video from staying in memory.
+        if (count($this->_videosByUrl) >= self::MEMO_LIMIT) {
+            unset($this->_videosByUrl[array_key_first($this->_videosByUrl)]);
         }
 
         $allowedSources = VideoPicker::$plugin->getSources()->getSourcesForField($field);

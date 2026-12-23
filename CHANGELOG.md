@@ -8,6 +8,7 @@
 - Fixed Video Picker fields fetching the page of a video URL on every page load when it was saved before a source for its provider was added, such as a Vimeo custom URL.
 - Fixed Vimeo URLs that include a privacy hash for a public video, such as player URLs from Vimeo’s embed code, being fetched again on every request and becoming unavailable when the provider request failed, instead of using their cached copy.
 - Fixed Video Picker field values saved as a short link or Vimeo custom URL becoming unavailable when the link’s page couldn’t be fetched, instead of using the video’s cached copy.
+- Fixed `resave/entries` and other long console commands keeping every video they loaded in memory, which could exhaust PHP’s memory limit when resaving sections with thousands of videos.
 - Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
 - Fixed the video explorer showing “A server error occurred.” instead of a message about the provider when Dev Mode is off and a Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video or Wistia request fails.
 - Fixed pressing Enter in a Video Picker field’s URL box or the video explorer’s search box doing nothing in the control panel.
