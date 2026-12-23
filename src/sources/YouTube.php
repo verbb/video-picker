@@ -140,8 +140,9 @@ class YouTube extends OAuthSource
     {
         // `v` can follow other watch parameters, and `/live/` and Privacy Enhanced embeds carry the ID in the path.
         // Only the host matches in any case, such as www.YouTube.com. Parameter names stay case-sensitive, so a later
-        // `&V=` is never read as the video.
-        $pattern = '/(?:https?:\/\/)?(?i:www\.)?(?:(?i:youtube(?:-nocookie)?\.com)\/(?:watch\?(?:[^#]*?&)?v=|embed\/|v\/|shorts\/|live\/|.+\?v=)|(?i:youtu\.be)\/)([\w\-]{11})/';
+        // `&V=` is never read as the video. The player's playlist and channel live stream addresses are as long as an ID,
+        // but aren't videos.
+        $pattern = '/(?:https?:\/\/)?(?i:www\.)?(?:(?i:youtube(?:-nocookie)?\.com)\/(?:watch\?(?:[^#]*?&)?v=|embed\/(?!(?:videoseries|live_stream)(?![\w\-]))|v\/|shorts\/|live\/|.+\?v=)|(?i:youtu\.be)\/)([\w\-]{11})/';
 
         if (preg_match($pattern, $url, $matches)) {
             return $matches[1];

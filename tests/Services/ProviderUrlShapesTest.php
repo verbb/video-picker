@@ -58,6 +58,11 @@ it('reads the video ID from YouTube URLs', function(string $url, ?string $expect
     'capital V after v and a capitalised host' => ['https://www.YouTube.com/watch?v=AAAAAAAAAAA&feature=x&V=BBBBBBBBBBB', 'AAAAAAAAAAA'],
     'channel' => ['https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw', null],
     'watch without a video' => ['https://www.youtube.com/watch?feature=shared', null],
+    'playlist player' => ['https://www.youtube.com/embed/videoseries?list=PL123', null],
+    'privacy enhanced playlist player' => ['https://www.youtube-nocookie.com/embed/videoseries?list=PL123', null],
+    'channel live stream player' => ['https://www.youtube.com/embed/live_stream?channel=UC123', null],
+    'playlist' => ['https://www.youtube.com/playlist?list=PL123', null],
+    'video with an ID in a playlist player' => ['https://www.youtube.com/embed/dQw4w9WgXcQ?list=PL123', 'dQw4w9WgXcQ'],
 ]);
 
 it('reads the video ID from Vimeo URLs', function(string $url, ?string $expected) {

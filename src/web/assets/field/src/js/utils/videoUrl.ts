@@ -3,8 +3,9 @@
  * patterns — used so the field doesn’t hit get-video on every keystroke (D05).
  */
 
+// The player's playlist and channel live stream addresses are as long as an ID, but aren't videos.
 const YOUTUBE_ID =
-    /(?:https?:\/\/)?(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*?&)?v=|embed\/|v\/|shorts\/|live\/|.+\?v=)|youtu\.be\/)([\w-]{11})/i;
+    /(?:https?:\/\/)?(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*?&)?v=|embed\/(?!(?:videoseries|live_stream)(?![\w-]))|v\/|shorts\/|live\/|.+\?v=)|youtu\.be\/)([\w-]{11})/i;
 
 // The ID must be a whole path segment, so a custom URL such as vimeo.com/2020films/name isn't read as video 2020.
 const VIMEO_ID =

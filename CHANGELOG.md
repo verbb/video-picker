@@ -94,6 +94,8 @@
 - Fixed **Browse videos** showing a server error instead of asking for the source to be connected when the provider refused to renew its connection.
 - Fixed Browse videos showing “A server error occurred.” instead of naming the source when Dev Mode is off and a YouTube or Vimeo request fails.
 - Fixed live streams being refused by a field’s Minimum Duration.
+- Fixed YouTube playlist URLs being refused as a video that couldn’t be found when a YouTube source is enabled.
+- Fixed YouTube’s embed URLs for playlists and channel live streams being read as a video’s URL.
 
 ## 2.3.0 - 2026-12-19
 
