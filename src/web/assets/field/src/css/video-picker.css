@@ -436,7 +436,15 @@
 .vp-videos-more {
     margin-top: var(--pk-spacing-4, 1rem);
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--pk-spacing-2, 0.5rem);
+}
+
+.vp-videos-more-error {
+    margin: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .vp-video-cards {

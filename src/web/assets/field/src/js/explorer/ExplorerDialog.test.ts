@@ -70,6 +70,62 @@ it('does not append a previous page after starting a search', async () => {
     expect(dialog.loadingMore).toBe(false);
 });
 
+async function failMore(request: ReturnType<typeof deferred>) {
+    request.reject({ response: { statusText: 'Internal Server Error', data: { message: 'Provider unavailable' } } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+it('keeps the loaded videos and retries the same page after Load More fails', async () => {
+    const { dialog, requests } = fixture();
+    Object.assign(dialog, { videos: [{ id: 'one' }], videosError: null });
+    dialog.fetchMoreVideos();
+    await failMore(requests[0]);
+    // `videosError` replaces the whole grid.
+    expect(dialog.videosError).toBeNull();
+    expect(dialog.moreError).toBe('Internal Server Error: Provider unavailable');
+    dialog.fetchMoreVideos();
+    expect(dialog.moreError).toBeNull();
+    expect(Craft.sendActionRequest).toHaveBeenLastCalledWith('POST', 'video-picker/videos/get-videos', {
+        data: { source: 'first', method: 'videos', options: { nextPage: 'next' }, fieldId: undefined },
+    });
+    await settle(requests[1], { videos: [{ id: 'two' }], nextPage: null });
+    expect(dialog.videos).toEqual([{ id: 'one' }, { id: 'two' }]);
+});
+
+it('stops loading on scroll after a page fails, until Load More is pressed', async () => {
+    const { dialog, requests } = fixture();
+    dialog.mainEl = { scrollHeight: 100, scrollTop: 50, clientHeight: 50 };
+    dialog.maybeLoadMore();
+    await failMore(requests[0]);
+    // Putting the scroll position back fires another scroll event at the bottom of the grid.
+    dialog.maybeLoadMore();
+    expect(requests).toHaveLength(1);
+    dialog.fetchMoreVideos();
+    expect(requests).toHaveLength(2);
+});
+
+it('shows a failed page beside Load More, under the videos', async () => {
+    const { dialog, requests } = fixture();
+    Object.assign(Craft, { t: (_category: string, message: string) => message });
+    const element = (tag: string) => {
+        const el: any = { tag, children: [], listeners: {}, setAttribute: vi.fn(), addEventListener: (type: string, listener: unknown) => { el.listeners[type] = listener; } };
+        el.append = (...nodes: unknown[]) => el.children.push(...nodes);
+        el.appendChild = el.append;
+        return el;
+    };
+    vi.stubGlobal('document', { createElement: element });
+    dialog.fetchMoreVideos();
+    await failMore(requests[0]);
+    const main = element('div');
+    dialog.renderVideoResults(main);
+    // No videos are loaded here, so the grid is its empty state.
+    const [grid, more] = main.children[0].children;
+    expect(grid.tag).toBe('pk-state-panel');
+    expect(more.children.map((node: any) => node.textContent)).toEqual(['Internal Server Error: Provider unavailable', 'Load More']);
+    more.children[1].listeners.click();
+    expect(requests).toHaveLength(2);
+});
+
 it('does not restore an earlier source after its hydration completes', async () => {
     const { dialog, requests } = fixture();
     const first = dialog.currentSource;

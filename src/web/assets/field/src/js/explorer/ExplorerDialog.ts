@@ -1,4 +1,4 @@
-import { type AjaxErrorInfo } from '../utils/ajaxErrors.js';
+import { type AjaxErrorInfo, formatErrorText } from '../utils/ajaxErrors.js';
 import { createExplorerErrorPanel, toExplorerError } from '../utils/explorerErrorPanel.js';
 import { createCollectionIcon } from '../utils/collectionIcons.js';
 import { addDialogUiLayer } from '../utils/craftUiLayer.js';
@@ -56,6 +56,8 @@ export class ExplorerDialog {
     private nextPage: unknown = null;
     private sourcesError: AjaxErrorInfo | null = null;
     private videosError: AjaxErrorInfo | null = null;
+    /** A failed Load More, shown beside its button so the loaded videos stay. */
+    private moreError: string | null = null;
     private query = '';
     /** True while the grid is showing search results (not a sidebar collection). */
     private searching = false;
@@ -331,6 +333,7 @@ export class ExplorerDialog {
         this.debouncedSearch.cancel();
         this.debouncedFetchVideos.cancel();
         this.loadingMore = false;
+        this.moreError = null;
         return ++this.requestVersion;
     }
 
@@ -530,6 +533,7 @@ export class ExplorerDialog {
 
         this.loadingMore = true;
         this.videosError = null;
+        this.moreError = null;
         this.renderMoreState();
 
         const searching = this.searching && Boolean(this.query.trim());
@@ -570,7 +574,7 @@ export class ExplorerDialog {
                     return;
                 }
 
-                this.videosError = toExplorerError(error);
+                this.moreError = formatErrorText(error);
             })
             .finally(() => {
                 if (!this.isCurrentRequest(version)) {
@@ -673,7 +677,8 @@ export class ExplorerDialog {
     }
 
     private maybeLoadMore(): void {
-        if (!this.nextPage || this.loadingMore || !this.mainEl) {
+        // Restoring the scroll position after a failed page scrolls to the bottom again, so leave the retry to Load More.
+        if (!this.nextPage || this.loadingMore || this.moreError || !this.mainEl) {
             return;
         }
 
@@ -1139,6 +1144,14 @@ export class ExplorerDialog {
                     sr.textContent = Craft.t('video-picker', 'Loading more videos…');
                     more.append(spinner, sr);
                 } else {
+                    if (this.moreError) {
+                        const error = document.createElement('p');
+                        error.className = 'error vp-videos-more-error';
+                        error.setAttribute('role', 'alert');
+                        error.textContent = this.moreError;
+                        more.appendChild(error);
+                    }
+
                     const btn = document.createElement('pk-button');
                     btn.setAttribute('variant', 'secondary');
                     btn.textContent = Craft.t('video-picker', 'Load More');
@@ -1158,7 +1171,7 @@ export class ExplorerDialog {
      * Clears first so identical strings still fire for successive Load More calls.
      */
     private announceVideoCount(previousCount?: number): void {
-        if (this.videosError) {
+        if (this.videosError || this.moreError) {
             return;
         }
 
