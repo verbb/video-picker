@@ -95,7 +95,7 @@
     align-items: flex-start;
     gap: var(--pk-spacing-2, 0.5rem);
     min-width: 0;
-    /* Leave room for the absolute action buttons on the right. */
+    /* Leave room for the absolute action buttons at the end. */
     padding-inline-end: 4.5rem;
 }
 
@@ -159,13 +159,14 @@
     text-overflow: ellipsis;
 }
 
-/* Absolute over the preview card. BEFORE used 23×23 anchors + `right: -5px` so the
+/* Absolute over the preview card. BEFORE used 23×23 anchors, 5px past its end, so the
  * remove glyph’s ink lined up with the URL input edge; kit `sm` squares are 30px and
  * left a visible gap between glyphs even with `gap: 0`. Match the old hit box. */
 .vp-single-video-buttons {
     position: absolute;
     top: 0;
-    right: -5px;
+    /* The end side, clear of the thumbnail in a right-to-left control panel too. */
+    inset-inline-end: -5px;
     display: flex;
     gap: 0;
 }
@@ -179,7 +180,7 @@
 /* Touch / coarse pointers: enlarge Refresh / Remove toward 44×44 guidance (A11). */
 @media (pointer: coarse) {
     .vp-single-video-buttons {
-        right: 0;
+        inset-inline-end: 0;
         gap: var(--pk-spacing-1, 0.25rem);
     }
 
