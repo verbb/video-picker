@@ -183,6 +183,7 @@
             <div class="field lightswitch-field pk-connect-field">
                 <pk-connect-oauth
                     {% if source.isConnected() %}connected{% endif %}
+                    data-confirm-disconnect="{{ 'Are you sure you want to disconnect this source? Its videos will stop showing in fields, and entries that use them can’t be saved, until it’s connected again.' | t('video-picker') }}"
                     connect-action="video-picker/auth/connect"
                     disconnect-action="video-picker/auth/disconnect"
                     param-name="source"
