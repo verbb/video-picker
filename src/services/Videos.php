@@ -570,7 +570,9 @@ class Videos extends Component
                 ], $settings->embedClientSettings);
                 // Force hop-by-hop validation — do not let client settings re-enable auto-follow.
                 $clientSettings['follow_location'] = false;
-                $client = new PinnedHttpClient($settings->embedAllowedDomains, $clientSettings);
+                // This client only lasts for this lookup, so a later one always asks the provider again.
+                $clientSettings['reuse_responses'] = true;
+                $client = $this->createEmbedClient($settings->embedAllowedDomains, $clientSettings);
 
                 $crawler = $this->_createEmbedCrawler($client);
                 $crawler->addDefaultHeaders($settings->embedHeaders);
@@ -622,7 +624,17 @@ class Videos extends Component
                     (string)($data['url'] ?? $url),
                 );
 
-                $this->_storeEmbedCache($cacheKey, $data, max(60, (int)$settings->embedCacheDuration));
+                // The client returns error responses rather than throwing, and Embed reads them like any page. With no
+                // player, that's an outage, a rate limit or a missing page, so look again as soon as after a failure.
+                $isErrorPage = $info->getResponse()->getStatusCode() >= 400 && !$data['hasProviderCode'];
+                $duration = $isErrorPage
+                    ? max(0, (int)$settings->embedErrorCacheDuration)
+                    : max(60, (int)$settings->embedCacheDuration);
+
+                // A zero duration would cache it forever.
+                if ($duration > 0) {
+                    $this->_storeEmbedCache($cacheKey, $data, $duration);
+                }
 
                 return $data;
             }
@@ -684,6 +696,12 @@ class Videos extends Component
     protected function assertPlayerUrlAllowed(string $url): void
     {
         EmbedUrl::assertAllowed($url);
+    }
+
+    /** The client that sends a generic embed's page and oEmbed requests, always pinned to the addresses it checked. */
+    protected function createEmbedClient(array $allowedDomains, array $clientSettings): PinnedHttpClient
+    {
+        return new PinnedHttpClient($allowedDomains, $clientSettings);
     }
 
 

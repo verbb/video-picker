@@ -26,6 +26,7 @@ class PinnedHttpClient implements ClientInterface
     private array $_settings;
     private ?Closure $_resolver;
     private ?Closure $_transport;
+    private array $_responses = [];
 
 
     // Public Methods
@@ -48,7 +49,7 @@ class PinnedHttpClient implements ClientInterface
         $maxRedirects = max(0, min(5, (int)($this->_settings['max_redirs'] ?? 3)));
 
         for ($redirects = 0; ; $redirects++) {
-            $response = $this->_sendPinned($request);
+            $response = $this->_sendOnce($request);
             $status = $response->getStatusCode();
 
             if ($status < 300 || $status >= 400 || !$response->hasHeader('Location')) {
@@ -88,6 +89,31 @@ class PinnedHttpClient implements ClientInterface
     private function _effectivePort(UriInterface $uri): int
     {
         return $uri->getPort() ?: (strtolower($uri->getScheme()) === 'https' ? 443 : 80);
+    }
+
+    /**
+     * With `reuse_responses` on, a GET request identical to an earlier one from this client gets that request's response.
+     * Embed asks a provider's oEmbed endpoint again for every detail while the endpoint gives it nothing usable.
+     */
+    private function _sendOnce(RequestInterface $request): ResponseInterface
+    {
+        if (empty($this->_settings['reuse_responses']) || $request->getMethod() !== 'GET' || $request->getBody()->getSize() !== 0) {
+            return $this->_sendPinned($request);
+        }
+
+        $key = serialize([(string)$request->getUri(), $request->getHeaders()]);
+
+        if (!isset($this->_responses[$key])) {
+            return $this->_responses[$key] = $this->_sendPinned($request);
+        }
+
+        $response = $this->_responses[$key];
+
+        if ($response->getBody()->isSeekable()) {
+            $response->getBody()->rewind();
+        }
+
+        return $response;
     }
 
     private function _sendPinned(RequestInterface $request): ResponseInterface
