@@ -130,6 +130,7 @@
             options: fieldOptions,
             values: source.fields ?? '*',
             showAllOption: true,
+            warning: macros.configWarning("sources.#{source.handle}.fields", 'video-picker'),
         }) }}
     {% endif %}
 </div>

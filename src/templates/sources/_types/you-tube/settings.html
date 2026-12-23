@@ -8,6 +8,7 @@
     instructions: 'Embed videos from youtube-nocookie.com so YouTube does not set cookies until the visitor plays the video.' | t('video-picker'),
     name: 'privacyEnhanced',
     on: source.privacyEnhanced ?? false,
+    warning: macros.configWarning("sources.#{source.handle}.privacyEnhanced", 'video-picker'),
     errors: source.getErrors('privacyEnhanced'),
 }) }}
 
