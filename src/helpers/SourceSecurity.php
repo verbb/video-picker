@@ -61,9 +61,9 @@ class SourceSecurity
         $originalSettings = $original->getSettings();
 
         foreach (self::_protectedAttributes($original) as $attribute) {
-            $value = $settings[$attribute] ?? null;
-
-            if (array_key_exists($attribute, $settings) && !self::_isEmptySubmission($value)) {
+            // Another provider may not have this setting. The provider change itself is refused in
+            // `validateDelegatedChange()`, which can only say so if restoring the settings doesn't throw first.
+            if (!array_key_exists($attribute, $settings) || !self::_isEmptySubmission($settings[$attribute])) {
                 continue;
             }
 
