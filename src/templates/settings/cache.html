@@ -68,7 +68,7 @@
 
     {{ forms.textField({
         label: 'Video Cache Duration' | t('video-picker'),
-        instructions: 'How long (in seconds) to trust selected-video metadata in the database before revalidating. Expired entries still show the last snapshot while a refresh is attempted. Minimum 3600 (1 hour).' | t('video-picker'),
+        instructions: 'How long (in seconds) to keep a selected video’s details before refreshing them from the provider. The page that reads an expired video waits for the refresh, and shows the saved details if it fails. Minimum 3600 (1 hour).' | t('video-picker'),
         id: 'videoCacheDuration',
         name: 'videoCacheDuration',
         type: 'number',

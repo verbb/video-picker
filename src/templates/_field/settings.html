@@ -33,7 +33,7 @@
 
 {{ forms.textField({
     label: 'Placeholder' | t('video-picker'),
-    instructions: 'Optional placeholder text shown in the field when no video is selected.' | t('video-picker'),
+    instructions: 'Text shown in the empty URL box when **Allow URL Input** is on. Leave blank to show “Enter a video URL”.' | t('video-picker'),
     name: 'placeholder',
     value: field.placeholder ?? '',
 }) }}

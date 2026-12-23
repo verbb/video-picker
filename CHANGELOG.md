@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- Updated the instructions for **Video Cache Duration**, a field’s **Placeholder** and a Bunny Stream source’s **Library ID** to explain when each one applies and what changing it affects.
+
 ### Fixed
 - Fixed `craft.videoPicker.getVideoByUrl()` asking the provider again on every page view for a video it couldn’t find or fetch. Failed lookups are now remembered for a minute.
 - Fixed videos being requested from the provider on every page load after the provider changed the video’s URL, such as when a Vimeo video was made unlisted or public.

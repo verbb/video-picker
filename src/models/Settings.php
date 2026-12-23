@@ -73,7 +73,7 @@ class Settings extends Model
 
     /**
      * Selected-video DB cache TTL (seconds). Minimum 3600 (1 hour); default 7 days.
-     * Expired rows revalidate on read (stale-while-revalidate).
+     * An expired row is refreshed by the next read, which waits for it and falls back to the saved copy if it fails.
      */
     public int $videoCacheDuration = 604800;
 
