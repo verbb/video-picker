@@ -36,12 +36,17 @@
         {% set sources = [{ value: source.id, label: source.name }] | merge(sources) %}
     {% endfor %}
 
-    <div class="flex">
-        {{ forms.select({
-            name: 'sourceId',
-            options: sources,
-        }) }}
+    {# An empty select posts no `sourceId`, which the action requires. #}
+    {% if sources %}
+        <div class="flex">
+            {{ forms.select({
+                name: 'sourceId',
+                options: sources,
+            }) }}
 
-        <input type="submit" class="btn submit" value="{{ 'Clear Source Cache' | t('video-picker') }}">
-    </div>
+            <input type="submit" class="btn submit" value="{{ 'Clear Source Cache' | t('video-picker') }}">
+        </div>
+    {% else %}
+        <p class="light">{{ 'No sources exist yet.' | t('video-picker') }}</p>
+    {% endif %}
 </form>

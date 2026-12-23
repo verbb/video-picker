@@ -44,3 +44,26 @@ it('shows source names as written in the utility’s source cache dropdown', fun
         }
     }
 });
+
+it('doesn’t offer to clear a source cache when there are no sources', function() {
+    AdminUser::login();
+    $view = Craft::$app->getView();
+    $templateMode = $view->getTemplateMode();
+
+    // With no sources, the select would be empty and the form would post no `sourceId`.
+    expect(VideoPicker::$plugin->getSources()->getAllSources())->toBeEmpty();
+
+    try {
+        CpRequestContext::activate('utilities/video-picker', 'GET');
+        $view->setTemplateMode(View::TEMPLATE_MODE_CP);
+        $html = VideosUtility::contentHtml();
+
+        expect($html)->not->toContain('name="sourceId"')
+            ->and($html)->not->toContain('Clear Source Cache')
+            ->and($html)->toContain('No sources exist yet.')
+            // The video cache form is unaffected.
+            ->and($html)->toContain('Clear Video Cache');
+    } finally {
+        $view->setTemplateMode($templateMode);
+    }
+});

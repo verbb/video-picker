@@ -108,6 +108,7 @@ return [
   'No source exists with the ID “{id}”.' => 'No source exists with the ID “{id}”.',
   'No collections are available for this source. Configure the source or choose another provider.' => 'No collections are available for this source. Configure the source or choose another provider.',
   'No sources are available for this field. On each source, set Available Fields to All (or include this field).' => 'No sources are available for this field. On each source, set Available Fields to All (or include this field).',
+  'No sources exist yet.' => 'No sources exist yet.',
   'No cached data was found for that video URL.' => 'No cached data was found for that video URL.',
   'No connected sources are available for this field. [Connect a source]({link}) that allows this field.' => 'No connected sources are available for this field. [Connect a source]({link}) that allows this field.',
   'No matching videos' => 'No matching videos',
