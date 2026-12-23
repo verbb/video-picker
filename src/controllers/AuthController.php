@@ -80,6 +80,11 @@ class AuthController extends Controller
     {
         $oauth = Auth::getInstance()->getOAuth();
 
+        // Reload the provider's cross-site redirect from this site first, so a `SameSite=Strict` session cookie is sent.
+        if ($response = $oauth->reloadCrossSiteCallback()) {
+            return $response;
+        }
+
         if ($response = $oauth->prepareCallback('video-picker')) {
             return $response;
         }
