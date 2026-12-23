@@ -30,6 +30,7 @@
 - Fixed Video Picker fields showing “1 plays” for a video with one play, “1000K plays” just below a million, and a full stop in shortened play counts for locales that use a decimal comma.
 - Fixed element index, relation field and card thumbnails from Video Picker fields always loading YouTube and Vimeo’s 640px image, instead of the smallest stored size that fills the thumbnail.
 - Fixed section and collection names in the video explorer not being translated.
+- Fixed the Video Picker field not being translated when it’s read-only, such as on an entry revision.
 - Fixed connecting a YouTube or Vimeo source signing you out of the control panel when `sameSiteCookieValue` is set to `Strict`.
 - Fixed the YouTube and Vimeo Redirect URI on multi-site installs using headless mode or an empty `cpTrigger` including a `site` parameter that changed with the user’s site permissions and the site selected in the control panel. If you registered a Redirect URI ending in `site=…` with Google or Vimeo, update it to the **Redirect URI** now shown on the source before reconnecting.
 - Fixed the Connect button on Dailymotion sources showing “Unable to connect to the provider.” instead of Dailymotion’s error when the API Key or API Secret was wrong and Dev Mode was off.
