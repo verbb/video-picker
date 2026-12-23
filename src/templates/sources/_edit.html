@@ -40,9 +40,22 @@
 
 {% endblock %}
 
+{# A refused save can come back on another tab than the one with the errors, so mark the tabs that have them. Provider
+   and Enabled are in the sidebar, and any other setting belongs to the provider. #}
+{% set errorAttributes = source.getErrors() | keys %}
+{% set providerErrorAttributes = errorAttributes | without(['name', 'handle', 'type', 'enabled', 'fields']) %}
+
 {% set tabs = {
-    source: { label: 'Source' | t('video-picker'), url: '#source' },
-    provider: { label: 'Provider' | t('video-picker'), url: '#provider' },
+    source: {
+        label: 'Source' | t('video-picker'),
+        url: '#source',
+        class: 'name' in errorAttributes or 'handle' in errorAttributes ? 'error' : null,
+    },
+    provider: {
+        label: 'Provider' | t('video-picker'),
+        url: '#provider',
+        class: providerErrorAttributes | length ? 'error' : null,
+    },
     fields: { label: 'Fields' | t('video-picker'), url: '#fields' },
 } %}
 

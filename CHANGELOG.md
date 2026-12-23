@@ -31,6 +31,7 @@
 - Fixed the Connect button on Dailymotion sources showing “Unable to connect to the provider.” instead of Dailymotion’s error when the API Key or API Secret was wrong and Dev Mode was off.
 - Fixed YouTube and Vimeo sources showing as configured, and being returned by `craft.videoPicker.getAllConfiguredSources()`, when the environment variables for their Client ID or Client Secret aren’t set.
 - Fixed Connect opening the provider’s error page when a YouTube or Vimeo source’s Client ID or Client Secret is missing.
+- Fixed the source edit page not showing which tab has the errors when a source couldn’t be saved.
 - Fixed validation errors being listed twice on a source’s edit page when saving failed.
 - Fixed sources with the handle `new` being impossible to edit, as that handle is now reserved.
 - Fixed users with Access Video Picker but not the Sources permission getting a Video Picker item in the control panel sidebar that only opened a “User is not authorized to perform this action.” error.
