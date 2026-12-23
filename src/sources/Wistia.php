@@ -397,7 +397,7 @@ class Wistia extends CredentialsSource
         }
 
         try {
-            $response = $this->cachedRequest('GET', 'account.json');
+            $response = $this->cachedSharedRequest('GET', 'account.json');
             $accounts[$cacheKey] = [
                 'name' => trim((string)($response['name'] ?? '')),
                 'url' => trim((string)($response['url'] ?? '')),

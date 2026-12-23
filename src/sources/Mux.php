@@ -320,7 +320,7 @@ class Mux extends CredentialsSource
         }
 
         try {
-            $response = $this->cachedRequest('GET', 'system/v1/whoami');
+            $response = $this->cachedSharedRequest('GET', 'system/v1/whoami');
             $name = trim((string)($response['data']['organization_name'] ?? ''));
             $names[$cacheKey] = $name !== '' ? $name : null;
         } catch (Throwable) {

@@ -364,7 +364,7 @@ class SproutVideo extends CredentialsSource
             return null;
         }
 
-        // Names are kept for the rest of the request, because a refresh clears the provider cache first.
+        // Names are kept for the rest of the request, because Refresh clears the provider cache first.
         // The full list is `false` once it has failed to load. Single lookups keep failures as `null`,
         // so a failing one isn't retried for every video.
         static $folders = [];
@@ -378,7 +378,7 @@ class SproutVideo extends CredentialsSource
             if (!array_key_exists($folderId, $singleFolders[$cacheKey] ?? [])) {
                 // The name is only a label, so a failed lookup falls back rather than failing the video.
                 try {
-                    $response = $this->cachedRequest('GET', 'folders/' . rawurlencode($folderId));
+                    $response = $this->cachedSharedRequest('GET', 'folders/' . rawurlencode($folderId));
                     $singleFolders[$cacheKey][$folderId] = is_array($response) ? ($response['name'] ?? null) : null;
                 } catch (Throwable) {
                     $singleFolders[$cacheKey][$folderId] = null;
@@ -421,7 +421,7 @@ class SproutVideo extends CredentialsSource
         }
 
         try {
-            $response = $this->cachedRequest('GET', 'account');
+            $response = $this->cachedSharedRequest('GET', 'account');
             $names[$cacheKey] = $this->_parseAccountName($response);
         } catch (Throwable) {
             $names[$cacheKey] = null;

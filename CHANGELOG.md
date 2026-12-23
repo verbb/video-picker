@@ -95,6 +95,7 @@
 - Fixed a source’s `getVideoById()` and `getVideos()` causing an error page when the provider refused to renew the source’s connection, such as when a YouTube refresh token had expired. They now return `null` and an empty array.
 - Fixed **Browse videos** showing a server error instead of asking for the source to be connected when the provider refused to renew its connection.
 - Fixed Browse videos showing “A server error occurred.” instead of naming the source when Dev Mode is off and a YouTube or Vimeo request fails.
+- Fixed refreshing one expired video clearing everything cached for its source, so Browse videos and other videos had to ask the provider again.
 - Fixed live streams being refused by a field’s Minimum Duration.
 - Fixed YouTube playlist URLs being refused as a video that couldn’t be found when a YouTube source is enabled.
 - Fixed YouTube’s embed URLs for playlists and channel live streams being read as a video’s URL.

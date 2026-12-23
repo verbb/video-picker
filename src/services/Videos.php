@@ -305,14 +305,8 @@ class Videos extends Component
                     );
                 }
 
-                foreach ($revalidateSources as $source) {
-                    if ($source->getVideoIdFromUrl($videoUrl)) {
-                        // Bust provider app cache so revalidate isn’t served from TTL API cache.
-                        $source->clearLocalCache();
-                    }
-                }
-
-                $fresh = $this->_fetchLiveVideo($videoUrl, $revalidateSources);
+                // Skip the provider cache for this video only. Editors browse from the rest of it.
+                $fresh = $this->_fetchLiveVideo($videoUrl, $revalidateSources, true);
 
                 if ($fresh && !$fresh->hasErrors()) {
                     $this->saveVideo($fresh);
@@ -504,11 +498,7 @@ class Videos extends Component
             return null;
         }
 
-        foreach ($sources as $source) {
-            $source->clearLocalCache();
-        }
-
-        $fresh = $this->_fetchLiveVideo($video->url, $sources);
+        $fresh = $this->_fetchLiveVideo($video->url, $sources, true);
 
         // The video stays refused, so leave the snapshot and its expiry alone. Other fields can still be using it.
         if (!$fresh || $fresh->hasErrors()) {
@@ -1038,13 +1028,14 @@ class Videos extends Component
         );
     }
 
-    private function _fetchLiveVideo(string $videoUrl, array $sources): ?Video
+    /** Set `$refresh` to ask the provider even when its response for this video is cached. */
+    private function _fetchLiveVideo(string $videoUrl, array $sources, bool $refresh = false): ?Video
     {
         $firstError = null;
         $inTransaction = Transaction::isOpen();
 
         foreach ($sources as $source) {
-            $video = $source->getVideoByUrl($videoUrl);
+            $video = $refresh ? $source->refreshVideoByUrl($videoUrl) : $source->getVideoByUrl($videoUrl);
 
             // Craft only logs a failed cache write, and the cache can be in this database.
             Transaction::assertStillOpen($inTransaction);

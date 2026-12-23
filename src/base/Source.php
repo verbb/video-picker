@@ -120,6 +120,12 @@ abstract class Source extends SavableComponent implements SourceInterface
     /** Request-local flag so provider requests made for a search use the search cache duration. */
     private bool $_searchRequest = false;
 
+    /**
+     * While a video is being refreshed, the cache keys of the responses fetched for it, so older ones aren't used.
+     * `null` the rest of the time.
+     */
+    private ?array $_refreshedKeys = null;
+
 
     // Public Methods
     // =========================================================================
@@ -400,6 +406,22 @@ abstract class Source extends SavableComponent implements SourceInterface
         return null;
     }
 
+    /**
+     * Look a video up without using the provider's cached response for it. The rest of the source's cache, such as the
+     * pages editors browse, stays as it is. Use {@see clearLocalCache()} first to refresh everything.
+     */
+    public function refreshVideoByUrl(string $url): ?Video
+    {
+        $previousKeys = $this->_refreshedKeys;
+        $this->_refreshedKeys = [];
+
+        try {
+            return $this->getVideoByUrl($url);
+        } finally {
+            $this->_refreshedKeys = $previousKeys;
+        }
+    }
+
     public function getVideoIdFromUrl(string $url): ?string
     {
         return null;
@@ -566,14 +588,31 @@ abstract class Source extends SavableComponent implements SourceInterface
         $method = strtoupper($method);
         $cacheKey = $this->_buildLocalCacheKey($method, $uri, $options);
 
-        // `false` is a miss; empty arrays are valid cached payloads.
-        $cachedData = $this->_getLocalCache($cacheKey);
+        // While refreshing, only use what this refresh has already asked for.
+        $refreshing = $this->_refreshedKeys !== null && !isset($this->_refreshedKeys[$cacheKey]);
 
-        if ($cachedData !== false) {
-            return $cachedData;
+        if (!$refreshing) {
+            // `false` is a miss; empty arrays are valid cached payloads.
+            $cachedData = $this->_getLocalCache($cacheKey);
+
+            if ($cachedData !== false) {
+                return $cachedData;
+            }
         }
 
-        $data = $this->request($method, $uri, $options);
+        try {
+            $data = $this->request($method, $uri, $options);
+        } catch (Throwable $e) {
+            if ($refreshing) {
+                $this->_deleteLocalCache($cacheKey);
+            }
+
+            throw $e;
+        }
+
+        if ($refreshing) {
+            $this->_refreshedKeys[$cacheKey] = true;
+        }
 
         $this->_setLocalCache($cacheKey, $data, $this->_cacheDurationForRequest($uri, $options));
 
@@ -665,6 +704,22 @@ abstract class Source extends SavableComponent implements SourceInterface
             }
 
             throw $e;
+        }
+    }
+
+    /**
+     * A {@see cachedRequest()} for something many videos share, such as the account's or a folder's name. Refreshing one
+     * video keeps using its cached response, rather than asking the provider for it with every video.
+     */
+    protected function cachedSharedRequest(string $method = 'GET', string $uri = '', array $options = []): mixed
+    {
+        $previousKeys = $this->_refreshedKeys;
+        $this->_refreshedKeys = null;
+
+        try {
+            return $this->cachedRequest($method, $uri, $options);
+        } finally {
+            $this->_refreshedKeys = $previousKeys;
         }
     }
 
@@ -797,6 +852,17 @@ abstract class Source extends SavableComponent implements SourceInterface
     private function _getLocalCache(string $cacheKey): mixed
     {
         return Craft::$app->getCache()->get($cacheKey);
+    }
+
+    /** Drop a response the provider no longer gives, so the next lookup asks again. */
+    private function _deleteLocalCache(string $cacheKey): void
+    {
+        try {
+            Craft::$app->getCache()->delete($cacheKey);
+        } catch (Throwable $e) {
+            // Unlike a write, Craft's database cache throws when this fails. The provider's own error matters more.
+            VideoPicker::error('Unable to clear a cached response: ' . $e->getMessage());
+        }
     }
 
     private function _setLocalCache(string $cacheKey, mixed $data, int $duration): void

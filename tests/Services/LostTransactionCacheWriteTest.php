@@ -25,6 +25,11 @@ class CacheWriteLosesTransaction extends ArrayCache
         return $this->_lose((string)$key) ? false : parent::set($key, $value, $duration, $dependency);
     }
 
+    public function delete($key)
+    {
+        return $this->_lose((string)$key) ? false : parent::delete($key);
+    }
+
     // Clearing a source's cache writes its tag here.
     public function multiSet($items, $duration = null, $dependency = null)
     {
@@ -117,11 +122,15 @@ it('notices a save that backing off from a private video lost', function() {
     ($this->expectLostSave)(':private-backoff:', fn() => (new Videos())->getVideoByUrl($this->url, false, $this->field));
 });
 
-it('notices a save that clearing a source’s cache lost', function(string $lookup) {
+it('notices a save that clearing cached responses lost', function(string $lookup, string $loseOn) {
     $video = cacheWriteRecord($this->url);
-    ($this->expectLostSave)('tag', match ($lookup) {
+    ($this->expectLostSave)($loseOn, match ($lookup) {
         'an expired video' => fn() => (new Videos())->getVideoByUrl($this->url),
         'Refresh' => fn() => (new Videos())->getVideoByUrl($this->url, true),
         'a video the field refuses' => fn() => (new Videos())->recheckVideo($video, $this->field),
     });
-})->with(['an expired video', 'Refresh', 'a video the field refuses']);
+})->with([
+    ['an expired video', ':req:'],
+    ['Refresh', 'tag'],
+    ['a video the field refuses', ':req:'],
+]);

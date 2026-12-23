@@ -377,7 +377,7 @@ class CloudflareStream extends CredentialsSource
             $accountId = App::parseEnv($this->accountId);
             // Stream-only tokens get a 403 here. Take it as a response so it's cached like a success,
             // rather than throwing (and logging an API error) on every request.
-            $response = $this->cachedRequest('GET', 'accounts/' . rawurlencode((string)$accountId), [
+            $response = $this->cachedSharedRequest('GET', 'accounts/' . rawurlencode((string)$accountId), [
                 'http_errors' => false,
             ]);
             $result = $this->_unwrap($response);
