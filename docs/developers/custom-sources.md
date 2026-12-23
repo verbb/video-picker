@@ -4,7 +4,9 @@ A source connects Video Picker to a video platform, so editors can browse, searc
 
 ## Create the Source Class
 
-A source class extends one of three base classes. Extend `verbb\videopicker\base\OAuthSource` for a platform that connects with OAuth, `verbb\videopicker\base\CredentialsSource` for one that uses API keys, or `verbb\videopicker\base\Source` for one that needs neither. Both connected base classes use [Auth](https://github.com/verbb/auth) to store credentials and make requests.
+A source class extends one of three base classes. Extend `verbb\videopicker\base\OAuthSource` for a platform that connects with OAuth, `verbb\videopicker\base\CredentialsSource` for one that uses API keys, or `verbb\videopicker\base\Source` for one that needs neither. Both connected base classes use [Auth](https://github.com/verbb/auth) to store credentials and make requests. `Source` doesn’t include a way to make requests, so a class extending it needs its own `request()` method if it fetches videos from an API.
+
+Every source class also needs a handle for its provider, such as `public static string $providerHandle = 'mySourceProvider';`.
 
 Fields only offer sources that are configured. `OAuthSource` counts as configured once it has a client ID and secret, but a class extending `CredentialsSource` or `Source` must implement `isConfigured()` itself, as described under Methods below, or the source never becomes available.
 
@@ -257,6 +259,8 @@ Returns the SVG icon shown for the source in the control panel, or `null` for no
 **Returns:** `string|null`
 
 Returns the settings form shown when editing a source of this type. Pass `SourceSecurity::settingsTemplateVariables($this)` to your template, so credentials are redacted for people without permission to manage them.
+
+If your source needs no settings, return `null` instead of leaving this method out. The default looks for a template inside Video Picker, and the source edit pages fail when there isn’t one.
 :::
 
 ::: reference
@@ -287,6 +291,30 @@ For classes extending `CredentialsSource`. Makes a lightweight API request with 
 :::
 
 ::: reference
+### `request()`
+
+**Arguments:** `method` (`string`, optional, defaults to `GET`), `uri` (`string`, optional), `options` (`array`, optional)
+
+**Returns:** `mixed`
+
+Makes an API request and returns the decoded response. `$this->cachedRequest()` and `$this->cachedVideoRequest()` call it when they have no cached response. `OAuthSource` and `CredentialsSource` include this method, but a class extending `Source` must add it before using either helper.
+
+For an API that needs no credentials, use Craft’s Guzzle client. Import `Craft` and `craft\helpers\Json`:
+
+```php
+public function request(string $method = 'GET', string $uri = '', array $options = []): mixed
+{
+    $client = Craft::createGuzzleClient(['base_uri' => 'https://api.provider.com/']);
+    $response = $client->request($method, $uri, $options);
+
+    return Json::decode((string)$response->getBody());
+}
+```
+
+Let Guzzle’s exceptions through, because `cachedVideoRequest()` uses them to recognise a 404.
+:::
+
+::: reference
 ### `getEmbedUrlFormat()`
 
 **Returns:** `string`
@@ -309,7 +337,7 @@ Returns the video ID from a provider URL, or `null` when the URL doesn’t belon
 
 Returns a [Video](docs:reference/video) for a provider video ID, or `null` when the provider can’t find it.
 
-Fetch the video with `$this->cachedVideoRequest()`, which caches the response like the built-in sources do and returns `null` when the provider answers with a 404, instead of throwing.
+Fetch the video with `$this->cachedVideoRequest()`, which caches the response like the built-in sources do and returns `null` when the provider answers with a 404, instead of throwing. A class extending `Source` needs a `request()` method for this to work.
 :::
 
 ::: reference
