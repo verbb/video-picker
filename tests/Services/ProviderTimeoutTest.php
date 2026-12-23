@@ -195,7 +195,7 @@ it('gives up on a stalled provider after 8 seconds and keeps the saved copy', fu
         expect($held)->toBe([8])
             ->and($video->title)->toBe('Saved title')
             ->and($video->cacheStatus)->toBe(Videos::CACHE_UNAVAILABLE)
-            ->and($record->lastError)->toContain('Operation timed out')
+            ->and($record->lastError)->toBe('Unable to connect to the provider.')
             ->and(strtotime((string)$record->expiresAt))->toBeGreaterThan(time());
 
         // The revalidate backoff now holds, so the next read doesn't ask the provider again.

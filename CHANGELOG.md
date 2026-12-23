@@ -14,6 +14,7 @@
 - Fixed `resave/entries` and other long console commands keeping every video they loaded in memory, which could exhaust PHP’s memory limit when resaving sections with thousands of videos.
 - Fixed changing a source’s Available Fields, handle or provider, or deleting it, loading every saved video for the source into memory at once, which could fail with a memory error on sites with tens of thousands of videos.
 - Fixed provider requests having no timeout, which made pages wait as long as a slow or unresponsive provider held the connection instead of showing the last saved copy of an expired video. Provider requests now time out after 8 seconds unless `config/guzzle.php` sets a timeout.
+- Fixed Video Picker fields showing internal error details, such as a server file path or the provider’s request URL, instead of the provider’s reason when a provider refuses a pasted video URL.
 - Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
 - Fixed `getEmbedHtml()` and `getEmbedUrl()` returning an empty player instead of `null` for saved videos whose source type is missing, such as after a custom source class was removed.
 - Fixed the video explorer showing “A server error occurred.” instead of a message about the provider when Dev Mode is off and a Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video or Wistia request fails.

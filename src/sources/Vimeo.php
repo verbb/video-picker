@@ -94,7 +94,7 @@ class Vimeo extends OAuthSource
         } catch (Throwable $e) {
             $video = new Video();
             $video->url = $url;
-            $video->addError('url', $e->getMessage());
+            $video->addError('url', $this->getVideoLookupError($e));
 
             return $video;
         }

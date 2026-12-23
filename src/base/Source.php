@@ -27,6 +27,7 @@ use Throwable;
 use yii\caching\TagDependency;
 
 use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\TransferException;
 
 abstract class Source extends SavableComponent implements SourceInterface
 {
@@ -59,7 +60,10 @@ abstract class Source extends SavableComponent implements SourceInterface
 
         // Check for Guzzle errors, which are truncated in the exception `getMessage()`.
         if ($exception instanceof RequestException && $exception->getResponse()) {
-            $messageText = (string)$exception->getResponse()->getBody();
+            $response = $exception->getResponse();
+
+            // An empty response, such as a gateway's 502, still has a status to report.
+            $messageText = (string)$response->getBody() ?: trim($response->getStatusCode() . ' ' . $response->getReasonPhrase());
         }
 
         $message = Craft::t('video-picker', 'API error: “{message}” {file}:{line}', [
@@ -392,7 +396,7 @@ abstract class Source extends SavableComponent implements SourceInterface
         } catch (Throwable $e) {
             $video = new Video();
             $video->url = $url;
-            $video->addError('url', $e->getMessage());
+            $video->addError('url', $this->getVideoLookupError($e));
 
             return $video;
         }
@@ -656,6 +660,36 @@ abstract class Source extends SavableComponent implements SourceInterface
 
             throw $e;
         }
+    }
+
+    /**
+     * The error a failed video lookup shows editors, in the field and as the entry's save error. It shouldn't be the
+     * log message from `apiError()`, which includes a file path, or Guzzle's message, which OAuth requests pass on
+     * as is and which includes the request URL and a cut-off response.
+     */
+    protected function getVideoLookupError(Throwable $e): string
+    {
+        // Dailymotion asks for an access token inside its API request, so a refused token arrives wrapped in a second
+        // `ProviderException` with a general reason. The first one has Dailymotion's own.
+        while ($e instanceof ProviderException && $e->getPrevious() instanceof ProviderException) {
+            $e = $e->getPrevious();
+        }
+
+        if ($e instanceof ProviderException) {
+            return $e->getReason();
+        }
+
+        if ($e instanceof TransferException) {
+            // Send it through `apiError()` as credentials requests are, which logs the details and gives the same
+            // reason, or a general one when there was no response.
+            try {
+                static::apiError($this, $e);
+            } catch (ProviderException $providerException) {
+                return $providerException->getReason();
+            }
+        }
+
+        return $e->getMessage();
     }
 
     protected function getConnectionCache(): ?string
