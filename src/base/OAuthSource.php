@@ -112,12 +112,14 @@ abstract class OAuthSource extends Source implements CredentialSourceInterface, 
 
     public function getRedirectUri(): ?string
     {
-        $siteId = Craft::$app->getSites()->getCurrentSite()->id ?? Craft::$app->getSites()->getPrimarySite()->id;
-
         // Check for Headless Mode and use the Action URL, or when `cpTrigger` is empty to signify split front/back-end
         if (Craft::$app->getConfig()->getGeneral()->headlessMode || !Craft::$app->getConfig()->getGeneral()->cpTrigger) {
-            return UrlHelper::cpUrl('video-picker/auth/callback', null, null, $siteId);
+            // Craft adds the site selected in the control panel to CP URLs on multi-site installs, which depends on the
+            // viewing user's site permissions. Providers need the one exact URI that was registered with them.
+            return UrlHelper::removeParam(UrlHelper::cpUrl('video-picker/auth/callback'), 'site');
         }
+
+        $siteId = Craft::$app->getSites()->getCurrentSite()->id ?? Craft::$app->getSites()->getPrimarySite()->id;
 
         return UrlHelper::siteUrl('video-picker/auth/callback', null, null, $siteId);
     }
