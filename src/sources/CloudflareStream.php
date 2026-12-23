@@ -168,22 +168,22 @@ class CloudflareStream extends CredentialsSource
         ]);
 
         $items = $this->_unwrap($response);
+        $items = is_array($items) ? $items : [];
         $videos = [];
 
-        if (is_array($items)) {
-            foreach ($items as $item) {
-                if (is_array($item) && ($video = $this->_parseVideo($item))) {
-                    $videos[] = $video;
-                }
+        foreach ($items as $item) {
+            if (is_array($item) && !$this->_isFailedUpload($item) && ($video = $this->_parseVideo($item))) {
+                $videos[] = $video;
             }
         }
 
         $perPage = $query['limit'];
         $nextPage = null;
 
-        if (count($videos) >= $perPage) {
-            $last = end($videos);
-            $created = $last->raw['created'] ?? null;
+        // Count everything listed, including failed uploads, so they can't hide later pages.
+        if (count($items) >= $perPage) {
+            $last = end($items);
+            $created = $last['created'] ?? null;
 
             if ($created) {
                 $nextPage = (string)$created;
@@ -270,6 +270,23 @@ class CloudflareStream extends CredentialsSource
         }
 
         return $response['result'] ?? null;
+    }
+
+    /**
+     * Whether a video never plays, because Stream couldn't process it, or its upload address expired before anything was
+     * uploaded. One that's still uploading or processing isn't a failure.
+     */
+    private function _isFailedUpload(array $data): bool
+    {
+        $state = $data['status']['state'] ?? null;
+
+        if ($state === 'pendingupload') {
+            $expires = $this->_parseDate($data['uploadExpiry'] ?? null);
+
+            return $expires !== null && $expires->getTimestamp() < time();
+        }
+
+        return $state === 'error';
     }
 
     private function _parseVideo(array $data): ?Video

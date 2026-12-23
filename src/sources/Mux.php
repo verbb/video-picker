@@ -206,6 +206,11 @@ class Mux extends CredentialsSource
         $videos = [];
 
         foreach (($response['data'] ?? []) as $asset) {
+            // Mux couldn't process this one, so it never plays. One that's still being prepared stays listed.
+            if (($asset['status'] ?? null) === 'errored') {
+                continue;
+            }
+
             $playbackId = $this->_primaryPlaybackId($asset);
 
             if ($playbackId) {
@@ -214,7 +219,7 @@ class Mux extends CredentialsSource
         }
 
         // Page-number pagination has no next-page URL. Count all assets, including
-        // those without playback IDs, so an unpublished asset cannot hide later pages.
+        // those left out above, so they can't hide later pages.
         $nextPage = count($response['data'] ?? []) >= $query['limit'] ? $query['page'] + 1 : null;
 
         return [

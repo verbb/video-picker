@@ -15,7 +15,7 @@ Follow these steps to configure Cloudflare Stream for Video Picker.
 
 ### Explorer and URLs
 
-After connecting, open a Video Picker field and browse **Videos**, or search by video name. Select a known video and check its preview before saving the entry.
+After connecting, open a Video Picker field and browse **Videos**, or search by video name. Select a known video and check its preview before saving the entry. Videos that Cloudflare couldn't process, and direct uploads that expired before a file was sent, aren't listed.
 
 You can paste URLs from `videodelivery.net`, `iframe.videodelivery.net` or `*.cloudflarestream.com`. Videos requiring signed access may lack a thumbnail or usable player without provider-specific signing. Test the access settings of the videos your editors will select.
 

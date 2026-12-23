@@ -20,4 +20,6 @@ Assets with only signed playback IDs do not have a thumbnail available through t
 
 You can paste URLs from `player.mux.com` or `stream.mux.com`. The preview uses creator metadata or the account's organisation name for the owner. Mux videos do not supply a description.
 
+Assets that Mux couldn't process aren't listed.
+
 Video Picker only loads Mux assets. Live streams don’t appear in the explorer, and a field refuses a live stream’s URL.

@@ -7,6 +7,7 @@
 - Video Picker fields now name the source that needs connecting when they can’t load a video because its source isn’t connected.
 - **Disconnect** on YouTube and Vimeo sources now asks for confirmation.
 - Saving a connected YouTube or Vimeo source with a different client ID now says that it needs to be disconnected and connected again.
+- Browse videos and its search no longer list videos that failed to upload or process on Bunny Stream, Cloudflare Stream and Mux.
 - Dailymotion embed and player URLs, such as `geo.dailymotion.com/player.html?video=…`, now resolve through a Dailymotion source.
 
 ### Fixed

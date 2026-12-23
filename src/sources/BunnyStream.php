@@ -16,6 +16,13 @@ use Throwable;
 
 class BunnyStream extends CredentialsSource
 {
+    // Constants
+    // =========================================================================
+
+    /** Bunny's statuses for a video it couldn't process (Error) and one whose upload failed (UploadFailed). */
+    private const FAILED_STATUSES = [5, 6];
+
+
     // Static Methods
     // =========================================================================
 
@@ -285,7 +292,8 @@ class BunnyStream extends CredentialsSource
         $videos = [];
 
         foreach (($response['items'] ?? []) as $videoData) {
-            if (is_array($videoData)) {
+            // A failed one never plays. One that's still uploading or processing stays listed.
+            if (is_array($videoData) && !in_array($videoData['status'] ?? null, self::FAILED_STATUSES, true)) {
                 $videos[] = $this->_parseVideo($videoData);
             }
         }

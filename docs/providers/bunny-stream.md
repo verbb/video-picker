@@ -13,7 +13,7 @@ Follow these steps to configure Bunny Stream for Video Picker.
 
 ### Explorer and URLs
 
-After connecting, open a Video Picker field and browse **All Videos** or a collection in the library. Search for a known video, select it and save the entry to verify access.
+After connecting, open a Video Picker field and browse **All Videos** or a collection in the library. Search for a known video, select it and save the entry to verify access. Videos that failed to upload or process aren't listed.
 
 You can also paste URLs from `player.mediadelivery.net`, `iframe.mediadelivery.net` or `video.bunnycdn.com/play/…`. The preview identifies the owner by collection name when available, otherwise by the configured library ID.
 
