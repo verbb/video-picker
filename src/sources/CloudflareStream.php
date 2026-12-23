@@ -2,6 +2,7 @@
 namespace verbb\videopicker\sources;
 
 use verbb\videopicker\base\CredentialsSource;
+use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\models\Collection;
 use verbb\videopicker\models\Section;
 use verbb\videopicker\models\Video;
@@ -264,7 +265,8 @@ class CloudflareStream extends CredentialsSource
             $message = $this->extractApiErrorMessage($response)
                 ?? Craft::t('video-picker', 'Unexpected response from {provider}.', ['provider' => static::displayName()]);
 
-            throw new \Exception($message);
+            // Cloudflare can refuse a request in a 2xx response, which `request()` doesn't treat as a failure.
+            throw new ProviderException($message);
         }
 
         return $response['result'] ?? null;

@@ -2,12 +2,14 @@
 namespace verbb\videopicker\controllers;
 
 use verbb\videopicker\VideoPicker;
+use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
 
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\web\Controller;
+use craft\web\ErrorHandler;
 
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -45,9 +47,13 @@ class VideosController extends Controller
 
         $data = [];
 
-        foreach ($sources as $source) {
-            $includeSections = is_string($hydrateHandle) && $source->handle === $hydrateHandle;
-            $data[] = $source->getExplorerData($refresh && $includeSections, $includeSections);
+        try {
+            foreach ($sources as $source) {
+                $includeSections = is_string($hydrateHandle) && $source->handle === $hydrateHandle;
+                $data[] = $source->getExplorerData($refresh && $includeSections, $includeSections);
+            }
+        } catch (ProviderException $e) {
+            return $this->_asProviderFailure($e);
         }
 
         return $this->asJson($data);
@@ -76,7 +82,11 @@ class VideosController extends Controller
             ]));
         }
 
-        $videosResponse = $source->getVideos($method, $options, $field->resolveVideosPerPage());
+        try {
+            $videosResponse = $source->getVideos($method, $options, $field->resolveVideosPerPage());
+        } catch (ProviderException $e) {
+            return $this->_asProviderFailure($e);
+        }
 
         $videos = [];
 
@@ -121,6 +131,25 @@ class VideosController extends Controller
 
     // Private Methods
     // =========================================================================
+
+    /**
+     * Outside devMode, Craft replaces an exception's message with "A server error occurred.", which hides why the
+     * provider refused. Show the provider's reason instead, as Connect does, and leave the full exception to Craft when
+     * it would show the details anyway.
+     */
+    private function _asProviderFailure(ProviderException $e): Response
+    {
+        $errorHandler = Craft::$app->getErrorHandler();
+
+        // `asFailure()` only answers JSON requests, so anything else keeps Craft's error page.
+        if (!$this->request->getAcceptsJson() || ($errorHandler instanceof ErrorHandler && $errorHandler->showExceptionDetails())) {
+            throw $e;
+        }
+
+        $errorHandler->logException($e);
+
+        return $this->asFailure($e->getReason());
+    }
 
     /**
      * Field AJAX must scope to a real Video Picker field (Available Fields) on an

@@ -9,6 +9,7 @@
 - Fixed Vimeo URLs that include a privacy hash for a public video, such as player URLs from Vimeo’s embed code, being fetched again on every request and becoming unavailable when the provider request failed, instead of using their cached copy.
 - Fixed Video Picker field values saved as a short link or Vimeo custom URL becoming unavailable when the link’s page couldn’t be fetched, instead of using the video’s cached copy.
 - Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
+- Fixed the video explorer showing “A server error occurred.” instead of a message about the provider when Dev Mode is off and a Bunny Stream, Cloudflare Stream, Dailymotion, Mux, Sprout Video or Wistia request fails.
 - Fixed pressing Enter in a Video Picker field’s URL box or the video explorer’s search box doing nothing in the control panel.
 - Fixed the **Source Cache** dropdown in **Utilities → Video Picker** listing sources in the reverse of their order on the Sources page.
 - Fixed **Clear Source Cache** in **Utilities → Video Picker** showing a “Request missing required body param” error when no sources exist.
