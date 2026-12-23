@@ -70,6 +70,7 @@
 - Fixed sources with the handle `new` being impossible to edit, as that handle is now reserved.
 - Fixed users with Access Video Picker but not the Sources permission getting a Video Picker item in the control panel sidebar that only opened a “User is not authorized to perform this action.” error.
 - Fixed the Videos Per Page and cache duration plugin settings saving a different number when a value was entered with a comma, such as “86,400” saving as 86.
+- Fixed plugin settings pages not saving, without saying why, when a setting on another page was out of range.
 - Fixed column headings and statuses in the sources table not being translated.
 
 ## 2.3.0 - 2026-12-19

@@ -39,7 +39,7 @@ Whether to have the plugin pages appear on the main CP sidebar menu.
 
 **Type:** `int` · **Default:** `12`
 
-How many videos should be shown per page in the video explorer.
+How many videos should be shown per page in the video explorer, from 1 to 50.
 :::
 
 
@@ -48,7 +48,7 @@ How many videos should be shown per page in the video explorer.
 
 **Type:** `int` · **Default:** `3600`
 
-How long (seconds) to cache provider API responses such as playlists and video lists.
+How long (seconds) to cache provider API responses such as playlists and video lists. The minimum is 60.
 :::
 
 
@@ -57,7 +57,7 @@ How long (seconds) to cache provider API responses such as playlists and video l
 
 **Type:** `int` · **Default:** `900`
 
-How long (seconds) to cache provider search results (typically shorter than `providerCacheDuration`).
+How long (seconds) to cache provider search results (typically shorter than `providerCacheDuration`). The minimum is 60.
 :::
 
 
@@ -66,7 +66,7 @@ How long (seconds) to cache provider search results (typically shorter than `pro
 
 **Type:** `int` · **Default:** `3600`
 
-How long, in seconds, generic embed helpers retain discovered metadata before requesting it again.
+How long, in seconds, generic embed helpers retain discovered metadata before requesting it again. The minimum is 60.
 :::
 
 

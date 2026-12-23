@@ -89,9 +89,26 @@ class Settings extends Model
     /** Host allowlist for Twig embed helpers; empty means any public host. */
     public array $embedAllowedDomains = [];
 
+    private ?array $_validateOnly = null;
+
 
     // Public Methods
     // =========================================================================
+
+    /**
+     * Limit `validate()` to these settings when it isn't given any, or pass null to check them all again.
+     *
+     * @internal
+     */
+    public function validateOnly(?array $attributes): void
+    {
+        $this->_validateOnly = $attributes;
+    }
+
+    public function validate($attributeNames = null, $clearErrors = true): bool
+    {
+        return parent::validate($attributeNames ?? $this->_validateOnly, $clearErrors);
+    }
 
     public function setAttributes($values, $safeOnly = true): void
     {
