@@ -314,7 +314,9 @@ class BunnyStream extends CredentialsSource
         $video->description = $data['description'] ?? null;
         $video->authorName = $this->_collectionName($data['collectionId'] ?? null, $single) ?? $this->_libraryLabel();
         $video->url = 'https://player.mediadelivery.net/embed/' . $libraryId . '/' . $guid;
-        $video->duration = isset($data['length']) ? (int)$data['length'] : null;
+        // Bunny reports a length of 0 until it has measured the video, such as while it's still encoding. That's an unknown
+        // duration here, as 0 means a live stream.
+        $video->duration = !empty($data['length']) ? (int)$data['length'] : null;
         $video->date = $this->_parseDate($data['dateUploaded'] ?? null);
         $video->plays = $data['views'] ?? null;
         $video->width = $data['width'] ?? null;
