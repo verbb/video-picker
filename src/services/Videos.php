@@ -16,6 +16,7 @@ use Craft;
 use craft\base\Component;
 use craft\base\Field;
 use craft\helpers\DateTimeHelper;
+use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use craft\helpers\StringHelper;
@@ -425,11 +426,8 @@ class Videos extends Component
             // Like Refresh, drop cached provider responses, or the next read re-saves the old metadata.
             $source->clearLocalCache();
 
-            // The row's URL must belong to this source, so a matching ID from another provider never
-            // matches, and IDs compare case-sensitively whatever the collation. The URL can parse to
-            // less than the ID, as Sprout saves a video with a token under a URL without it.
-            foreach (VideoRecord::find()->where(['videoId' => $videoId])->all() as $record) {
-                if ((string)$record->videoId === $videoId && $source->getVideoIdFromUrl((string)$record->videoUrl)) {
+            foreach (VideoRecord::find()->where($this->_videoIdCondition($videoId))->all() as $record) {
+                if ($this->_recordHasVideoId($record, $videoId, $source)) {
                     $recordIds[] = $record->id;
                 }
             }
@@ -966,14 +964,14 @@ class Videos extends Component
 
             // A video's canonical URL can change, so prefer the newest row.
             $recordsById[$videoId] ??= VideoRecord::find()
-                ->where(['videoId' => $videoId])
+                ->where($this->_videoIdCondition($videoId))
                 ->orderBy(['id' => SORT_DESC])
                 ->all();
 
             $embedOptions = $source->getVideoEmbedOptions(new Video(['id' => $videoId, 'url' => $videoUrl]));
 
             foreach ($recordsById[$videoId] as $record) {
-                if ((string)$record->videoId !== $videoId || !$source->getVideoIdFromUrl((string)$record->videoUrl)) {
+                if (!$this->_recordHasVideoId($record, $videoId, $source)) {
                     continue;
                 }
 
@@ -1000,6 +998,24 @@ class Videos extends Component
         }
 
         return null;
+    }
+
+    /** Rows that could be for the video ID in a URL, including IDs saved with a token after it. */
+    private function _videoIdCondition(string $videoId): array
+    {
+        return ['or', ['videoId' => $videoId], ['like', 'videoId', Db::escapeForLike($videoId) . '/%', false]];
+    }
+
+    /**
+     * Whether a row is for the video ID in a URL. The row's URL must belong to the source, so a matching ID from another
+     * provider never matches, and IDs compare case-sensitively whatever the collation. A URL can hold less than the
+     * saved ID, as Sprout saves a video's token in its ID but not in its URL, so the ID in the row's own URL matches too.
+     */
+    private function _recordHasVideoId(VideoRecord $record, string $videoId, SourceInterface $source): bool
+    {
+        $recordUrlId = $source->getVideoIdFromUrl((string)$record->videoUrl);
+
+        return $recordUrlId && ((string)$record->videoId === $videoId || $recordUrlId === $videoId);
     }
 
     private function _videoFromRecord(VideoRecord $record): Video
