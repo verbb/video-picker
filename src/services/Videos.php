@@ -430,8 +430,9 @@ class Videos extends Component
         $cache = Craft::$app->getCache();
         $embedCacheKey = $this->_embedCacheKey($videoUrl, VideoPicker::$plugin->getSettings());
         $embedData = $cache->get($embedCacheKey);
-        $cleared = $recordIds !== [] || $embedData !== false;
+        $cleared = $recordIds !== [] || $embedData !== false || $cache->get($embedCacheKey . ':source') !== false;
         $cache->delete($embedCacheKey);
+        $cache->delete($embedCacheKey . ':source');
 
         if ($recordIds) {
             VideoRecord::deleteAll(['id' => array_unique($recordIds)]);
@@ -1236,7 +1237,7 @@ class Videos extends Component
 
         // Short links, aliases and redirects that land on a provider with an enabled
         // source must go through that source and its field restrictions instead.
-        $sourceUrl = $this->_embedSourceUrl($data, $embedAttributes);
+        $sourceUrl = $this->_rememberEmbedSourceUrl($cacheKey, $embedAttributes, $this->_embedSourceUrl($data, $embedAttributes));
 
         if (!$embedAttributes || $sourceUrl !== null) {
             $video = new Video(['url' => $videoUrl]);
@@ -1287,6 +1288,30 @@ class Videos extends Component
         }
 
         return null;
+    }
+
+    /**
+     * Discovery is only cached briefly, so keep the source URL it last found for Video Cache Duration. When the page
+     * can't be fetched, an alias such as a Vimeo custom URL still reaches the source's saved video.
+     */
+    private function _rememberEmbedSourceUrl(string $cacheKey, ?array $embedAttributes, ?string $sourceUrl): ?string
+    {
+        $cache = Craft::$app->getCache();
+        $remembered = $cache->get($cacheKey . ':source');
+
+        // Only a playable player says where the URL lands now. A page that's down, or answers with an error status
+        // and so has no player, keeps the last answer.
+        if (!$embedAttributes) {
+            return is_string($remembered) && !$this->_isUnhandledUrl($remembered) ? $remembered : null;
+        }
+
+        if ($sourceUrl === null && $remembered !== false) {
+            $cache->delete($cacheKey . ':source');
+        } elseif ($sourceUrl !== null && $remembered !== $sourceUrl) {
+            $cache->set($cacheKey . ':source', $sourceUrl, $this->_getCacheDuration());
+        }
+
+        return $sourceUrl;
     }
 
     /** Stored iframe attributes, re-checked so an edited snapshot can't inject markup. */
