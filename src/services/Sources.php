@@ -102,7 +102,7 @@ class Sources extends Component
 
         // Allow config settings to override source settings
         if ($applyOverrides && $handle && $settings) {
-            $configOverrides = $this->getSourceOverrides($handle);
+            $configOverrides = $this->_overridesForType($this->getSourceOverrides($handle), $config['type'] ?? null);
 
             if ($configOverrides) {
                 if (is_string($settings)) {
@@ -491,6 +491,27 @@ class Sources extends Component
         $this->_usableOAuthSources ??= new WeakMap();
 
         return $this->_usableOAuthSources[$source] ??= $source->isUsable();
+    }
+
+    /**
+     * Overrides are matched by handle, so they can outlive a change of provider or name a source of another
+     * provider. Leave out the settings this provider doesn't have, as setting an unknown property throws.
+     */
+    private function _overridesForType(array $overrides, ?string $type): array
+    {
+        if (!$overrides) {
+            return [];
+        }
+
+        try {
+            $source = ComponentHelper::createComponent((string)$type, SourceInterface::class);
+        } catch (MissingComponentException|InvalidConfigException) {
+            // `createSource()` fails the same way, and returns a placeholder for the missing provider.
+            return $overrides;
+        }
+
+        // Not `settingsAttributes()`, which leaves out shared properties such as `enabled` that config can override.
+        return array_filter($overrides, fn($name) => $source->canSetProperty($name), ARRAY_FILTER_USE_KEY);
     }
 
     private function _settingsForPersistence(SourceInterface $source, SourceRecord $sourceRecord, array $settings): array
