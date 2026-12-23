@@ -241,6 +241,36 @@ a.vp-single-video-meta-author:hover {
     }
 }
 
+/* Touch: the thumbnail's play control sits above the larger buttons, so a narrow card's thumbnail stops where they
+ * start. A card with room for both keeps the full 12rem. Comes after the stacked widths above to win over them. */
+@media (pointer: coarse) {
+    .vp-single-video-container {
+        --vp-button-count: 3;
+    }
+
+    /* No Refresh without Explore videos, and only Open when the field is read-only. */
+    .vp-single-video-container:has(pk-button:nth-child(2):last-child) {
+        --vp-button-count: 2;
+    }
+
+    .vp-single-video-container:has(pk-button:only-child) {
+        --vp-button-count: 1;
+    }
+
+    .vp-single-video-thumb {
+        /* Each button is 2.75rem, with a gap between them. */
+        max-width: min(12rem, 100% - var(--vp-button-count) * (2.75rem + var(--pk-spacing-1, 0.25rem)) + var(--pk-spacing-1, 0.25rem));
+    }
+
+    /* The end side, opposite the thumbnail in a right-to-left control panel too. */
+    @container vp-field (max-width: 32rem) {
+        .vp-single-video-buttons {
+            right: auto;
+            inset-inline-end: 0;
+        }
+    }
+}
+
 /* Explorer / preview dialog sizing.
  * Kit panel uses `width: min(100%, var(--pk-dialog-width…))` but honors a hard
  * `--pk-dialog-min-width`. Cap mins to the viewport so 600px never overflows
