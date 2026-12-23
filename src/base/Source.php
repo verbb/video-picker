@@ -144,6 +144,13 @@ abstract class Source extends SavableComponent implements SourceInterface
             ],
         ];
 
+        $rules[] = [['handle'], function(string $attribute) {
+            // `video-picker/sources/new` is the create route, and CP routes are case-sensitive, so only `new` itself would hide the edit page.
+            if ($this->$attribute === 'new') {
+                $this->addError($attribute, Craft::t('app', '“{handle}” is a reserved word.', ['handle' => $this->$attribute]));
+            }
+        }];
+
         return $rules;
     }
 
