@@ -262,11 +262,35 @@ a.vp-single-video-meta-author:hover {
         max-width: min(12rem, 100% - var(--vp-button-count) * (2.75rem + var(--pk-spacing-1, 0.25rem)) + var(--pk-spacing-1, 0.25rem));
     }
 
-    /* The end side, opposite the thumbnail in a right-to-left control panel too. */
-    @container vp-field (max-width: 32rem) {
-        .vp-single-video-buttons {
-            right: auto;
-            inset-inline-end: 0;
+    /* Beside the thumbnail, the title and the line under it keep clear of the buttons. A browser without the logical float
+       keeps the usual space, because the title would have less than that without it. */
+    @supports (float: inline-end) {
+        @media (min-width: 768px) {
+            @container vp-field (width > 32rem) {
+                .vp-single-video-meta {
+                    /* A wide card has room past the thumbnail (12rem), gap and text (24rem), so the buttons only reach into
+                       the text by what doesn't fit there. */
+                    --vp-button-space: max(
+                        0px,
+                        var(--vp-button-count) * (2.75rem + var(--pk-spacing-1, 0.25rem)) - max(0px, 100cqi - 36rem - var(--pk-spacing-3, 0.75rem))
+                    );
+                }
+
+                /* A float, so the author line only gives way where it's level with the buttons, after a one-line title. A
+                   little shorter than they are, because the line after a two-line title starts at their bottom edge and is
+                   clear. */
+                .vp-single-video-meta::before {
+                    content: '';
+                    float: inline-end;
+                    width: var(--vp-button-space);
+                    height: 2.375rem;
+                }
+
+                /* The title is beside the float too. Together they're never less than the usual 4.5rem. */
+                .vp-single-video-title-row {
+                    padding-inline-end: max(0px, 4.5rem - var(--vp-button-space));
+                }
+            }
         }
     }
 }

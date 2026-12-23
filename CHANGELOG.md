@@ -40,6 +40,7 @@
 - Fixed the **Source Cache** dropdown in **Utilities → Video Picker** listing sources in the reverse of their order on the Sources page.
 - Fixed **Clear Source Cache** in **Utilities → Video Picker** showing a “Request missing required body param” error when no sources exist.
 - Fixed the Open and Refresh buttons on a Video Picker field’s selected video opening the preview when tapped on small phones, or in a Matrix block on larger ones.
+- Fixed a selected video’s title, and its author, plays and date, running under the buttons in a Video Picker field on some tablets.
 - Fixed the Open, Refresh and Remove buttons on a Video Picker field’s selected video opening the preview when clicked, for control panel languages written right to left.
 - Fixed keyboard focus being lost after pressing Refresh or Remove on the selected video in a Video Picker field.
 - Fixed keyboard focus being lost after pressing Load More in the video explorer.
