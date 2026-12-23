@@ -30,6 +30,7 @@
 - Fixed private Dailymotion videos being embedded with their public ID, which Dailymotion says not to use for private videos.
 - Fixed Bunny Stream and Vimeo videos that are still processing showing a duration of “∞” and being rejected by a field’s Minimum Duration.
 - Fixed Cloudflare Stream, Mux and Wistia videos missing their width and height.
+- Fixed Bunny Stream videos that are still processing having a width and height of 0.
 - Fixed Dailymotion videos missing their `authorUsername`.
 - Fixed `getEmbedHtml()` and `getEmbedUrl()` returning an empty player instead of `null` for saved videos whose source type is missing, such as after a custom source class was removed.
 - Fixed GraphQL directives, such as `@formatDateTime`, having no effect on a Video Picker field’s video.

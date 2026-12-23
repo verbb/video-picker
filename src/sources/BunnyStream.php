@@ -319,8 +319,9 @@ class BunnyStream extends CredentialsSource
         $video->duration = !empty($data['length']) ? (int)$data['length'] : null;
         $video->date = $this->_parseDate($data['dateUploaded'] ?? null);
         $video->plays = $data['views'] ?? null;
-        $video->width = $data['width'] ?? null;
-        $video->height = $data['height'] ?? null;
+        // Bunny reports a size of 0 until it has measured the video, such as while it's still processing.
+        $video->width = !empty($data['width']) ? (int)$data['width'] : null;
+        $video->height = !empty($data['height']) ? (int)$data['height'] : null;
 
         if ($thumbnail = ($data['thumbnailUrl'] ?? null)) {
             $video->thumbnails[] = ['url' => (string)$thumbnail];
