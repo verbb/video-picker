@@ -17,7 +17,7 @@ Follow these steps to configure Dailymotion for Video Picker.
 
 After connecting, open a Video Picker field and search for a known video. Search covers the channel in **Channel Username**, or the account's first channel when it's blank. Setting it also adds a **Channel Uploads** collection to browse. Select a result, save the entry and check its player.
 
-You can also paste a `dailymotion.com` or `dai.ly` video URL into the field.
+You can also paste a `dailymotion.com` or `dai.ly` video URL, or a `geo.dailymotion.com` player URL that includes the video ID, into the field.
 
 ### Playback Options
 

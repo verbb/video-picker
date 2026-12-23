@@ -5,6 +5,7 @@ declare(strict_types=1);
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\records\Video as VideoRecord;
+use verbb\videopicker\sources\Dailymotion;
 use verbb\videopicker\sources\Mux;
 use verbb\videopicker\sources\Vimeo;
 use verbb\videopicker\sources\YouTube;
@@ -57,12 +58,25 @@ it('reads the video ID from YouTube URLs', function(string $url, ?string $expect
     'capital V after v' => ['https://www.youtube.com/watch?v=AAAAAAAAAAA&V=BBBBBBBBBBB', 'AAAAAAAAAAA'],
     'capital V after v and a capitalised host' => ['https://www.YouTube.com/watch?v=AAAAAAAAAAA&feature=x&V=BBBBBBBBBBB', 'AAAAAAAAAAA'],
     'channel' => ['https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw', null],
-    'watch without a video' => ['https://www.youtube.com/watch?feature=shared', null],
     'playlist player' => ['https://www.youtube.com/embed/videoseries?list=PL123', null],
     'privacy enhanced playlist player' => ['https://www.youtube-nocookie.com/embed/videoseries?list=PL123', null],
     'channel live stream player' => ['https://www.youtube.com/embed/live_stream?channel=UC123', null],
     'playlist' => ['https://www.youtube.com/playlist?list=PL123', null],
     'video with an ID in a playlist player' => ['https://www.youtube.com/embed/dQw4w9WgXcQ?list=PL123', 'dQw4w9WgXcQ'],
+    'watch without a video' => ['https://www.youtube.com/watch?feature=shared', null],
+]);
+
+it('reads the video ID from Dailymotion URLs', function(string $url, ?string $expected) {
+    expect((new Dailymotion())->getVideoIdFromUrl($url))->toBe($expected);
+})->with([
+    'video' => ['https://www.dailymotion.com/video/x8abc12', 'x8abc12'],
+    'short link' => ['https://dai.ly/x8abc12', 'x8abc12'],
+    'embed' => ['https://www.dailymotion.com/embed/video/x8abc12?autoplay=1', 'x8abc12'],
+    'its own embed URL' => [(new Dailymotion())->getEmbedUrl('x8abc12'), 'x8abc12'],
+    'player' => ['https://geo.dailymotion.com/player.html?video=x8abc12', 'x8abc12'],
+    'player with a Player ID' => ['https://geo.dailymotion.com/player/xa1b2.html?mute=true&video=x8abc12', 'x8abc12'],
+    'playlist player' => ['https://geo.dailymotion.com/player.html?playlist=x8abc12', null],
+    'channel' => ['https://www.dailymotion.com/example', null],
 ]);
 
 it('reads the video ID from Vimeo URLs', function(string $url, ?string $expected) {

@@ -12,7 +12,7 @@ const VIMEO_ID =
     /(?:https?:\/\/)?(?:www\.)?vimeo\.com\/(?:channels\/[\w]+\/|groups\/[\w]+\/videos\/|album\/\d+\/video\/|showcase\/[\w-]+\/video\/|video\/|)(\d+)(?=[\/?#]|$)/i;
 
 const DAILYMOTION_ID =
-    /(?:https?:\/\/)?(?:www\.)?(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/i;
+    /(?:https?:\/\/)?(?:www\.)?(?:dailymotion\.com\/(?:embed\/)?video\/|dai\.ly\/|geo\.dailymotion\.com\/player(?:\/[\w-]+)?\.html\?(?:[^#]*?&)?video=)([a-zA-Z0-9]+)/i;
 
 const MUX_ID =
     /(?:https?:\/\/)?(?:www\.)?(?:player\.mux\.com\/(?:watch\/)?(?!watch(?:[/?#]|$))|stream\.mux\.com\/)([a-zA-Z0-9]+)/i;

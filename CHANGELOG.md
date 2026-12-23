@@ -7,6 +7,7 @@
 - Video Picker fields now name the source that needs connecting when they can’t load a video because its source isn’t connected.
 - **Disconnect** on YouTube and Vimeo sources now asks for confirmation.
 - Saving a connected YouTube or Vimeo source with a different client ID now says that it needs to be disconnected and connected again.
+- Dailymotion embed and player URLs, such as `geo.dailymotion.com/player.html?video=…`, now resolve through a Dailymotion source.
 
 ### Fixed
 - Fixed `craft.videoPicker.getVideoByUrl()` asking the provider again on every page view for a video it couldn’t find or fetch. Failed lookups are now remembered for a minute.

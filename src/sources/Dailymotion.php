@@ -135,7 +135,9 @@ class Dailymotion extends CredentialsSource
     public function getVideoIdFromUrl(string $url): ?string
     {
         $patterns = [
-            '/(?:https?:\/\/)?(?:www\.)?dailymotion\.com\/video\/([a-zA-Z0-9]+)/i',
+            '/(?:https?:\/\/)?(?:www\.)?dailymotion\.com\/(?:embed\/)?video\/([a-zA-Z0-9]+)/i',
+            // The current player, with or without a Player ID.
+            '/(?:https?:\/\/)?geo\.dailymotion\.com\/player(?:\/[\w\-]+)?\.html\?(?:[^#]*?&)?video=([a-zA-Z0-9]+)/i',
             '/(?:https?:\/\/)?(?:www\.)?dai\.ly\/([a-zA-Z0-9]+)/i',
         ];
 
