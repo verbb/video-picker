@@ -355,6 +355,9 @@ class Sources extends Component
             $source->id = $sourceRecord->id;
         }
 
+        // A source built from the edit form has no UID, which its cached provider responses are tagged with.
+        $source->uid = $source->uid ?: $sourceRecord->uid;
+
         // Clear request memo so Available Fields changes apply immediately.
         $this->_sources = null;
 

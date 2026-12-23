@@ -567,6 +567,15 @@ abstract class Source extends SavableComponent implements SourceInterface
     }
 
     /**
+     * The tag on this source's cached provider responses. Other cached data that came from them,
+     * such as a remembered failed lookup, can use it so {@see clearLocalCache()} clears it too.
+     */
+    public function getLocalCacheTag(): string
+    {
+        return $this->_getLocalCacheTag();
+    }
+
+    /**
      * Drop persisted explorer sections + tagged provider application cache.
      * Call when credentials / account identity change so stale playlists don’t linger.
      */

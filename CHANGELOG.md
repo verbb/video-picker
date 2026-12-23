@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed `craft.videoPicker.getVideoByUrl()` asking the provider again on every page view for a video it couldn’t find or fetch. Failed lookups are now remembered for a minute.
+
 ## 2.3.0 - 2026-12-19
 
 ### Changed

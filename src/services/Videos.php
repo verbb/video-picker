@@ -60,6 +60,12 @@ class Videos extends Component
     /** Soft backoff after a failed revalidate so CP loads don’t hammer the API. */
     private const REVALIDATE_BACKOFF = 'PT15M';
 
+    /**
+     * How long a failed lookup with no snapshot is remembered. It leaves the video unavailable rather
+     * than serving an older copy, so it's as short as the default for failed generic embeds.
+     */
+    private const LOOKUP_FAILURE_BACKOFF = 'PT1M';
+
 
     // Properties
     // =========================================================================
@@ -279,19 +285,35 @@ class Videos extends Component
             }
         }
 
-        // Miss / cleared / incompatible cached provider — live fetch.
+        // Miss / cleared / incompatible cached provider — live fetch. A failed lookup saves no snapshot,
+        // so it's remembered briefly instead, or a dead URL would ask the provider on every page view.
+        // The CP always asks, so an editor who fixes the video at the provider can select it straight away.
+        $failureKey = $this->_lookupFailureKey($videoUrl, $allowedSources);
+        $serveFailure = $failureKey && !$clearCache && !Craft::$app->getRequest()->getIsCpRequest();
+        $failure = $serveFailure ? Craft::$app->getCache()->get($failureKey) : false;
+
+        if (is_array($failure)) {
+            return $this->_videosByUrl[$memoKey] = $this->_lookupFailureVideo($videoUrl, $failure);
+        }
+
         $video = $this->_fetchLiveVideo($videoUrl, $allowedSources);
 
-        if ($video) {
-            if (!$video->hasErrors()) {
-                $this->saveVideo($video);
-                $video->cacheStatus = self::CACHE_OK;
+        if ($video && !$video->hasErrors()) {
+            $this->saveVideo($video);
+            $video->cacheStatus = self::CACHE_OK;
+
+            if ($failureKey) {
+                Craft::$app->getCache()->delete($failureKey);
             }
 
             return $this->_videosByUrl[$memoKey] = $video;
         }
 
-        return $this->_videosByUrl[$memoKey] = null;
+        if ($failureKey) {
+            $this->_rememberLookupFailure($failureKey, $video, $this->_compatibleSourcesForUrl($allowedSources, $videoUrl));
+        }
+
+        return $this->_videosByUrl[$memoKey] = $video;
     }
 
     public function saveVideo(Video $video, bool $replaceExisting = true): void
@@ -966,6 +988,53 @@ class Videos extends Component
         sort($handles);
 
         return 'video-picker:private-backoff:' . md5(Json::encode([$record->id, $handles]));
+    }
+
+    /**
+     * Cache key for a failed live lookup, or null when no source recognises the URL, as no provider
+     * was asked. The source handles keep a failure with one field's sources from blocking another's.
+     */
+    private function _lookupFailureKey(string $videoUrl, array $sources): ?string
+    {
+        $handles = array_map(
+            static fn(SourceInterface $source) => $source->handle,
+            $this->_compatibleSourcesForUrl($sources, $videoUrl),
+        );
+
+        if (!$handles) {
+            return null;
+        }
+
+        sort($handles);
+
+        return 'video-picker:lookup-failure:' . md5(Json::encode([$videoUrl, $handles]));
+    }
+
+    /**
+     * Remember a lookup that found no video, or failed. It's tied to the sources' cached responses, so
+     * Refresh, Clear Video Cache and credential changes, which all clear those, ask the provider again.
+     */
+    private function _rememberLookupFailure(string $key, ?Video $video, array $sources): void
+    {
+        Craft::$app->getCache()->set(
+            $key,
+            ['errors' => $video?->getErrors() ?? []],
+            DateTimeHelper::intervalToSeconds(new DateInterval(self::LOOKUP_FAILURE_BACKOFF)),
+            new TagDependency(['tags' => array_map(static fn(SourceInterface $source) => $source->getLocalCacheTag(), $sources)]),
+        );
+    }
+
+    /** The result of a remembered failed lookup: no video, or one with the lookup's errors. */
+    private function _lookupFailureVideo(string $videoUrl, array $failure): ?Video
+    {
+        if (empty($failure['errors'])) {
+            return null;
+        }
+
+        $video = new Video(['url' => $videoUrl]);
+        $video->addErrors($failure['errors']);
+
+        return $video;
     }
 
     private function _getCacheDuration(): int
