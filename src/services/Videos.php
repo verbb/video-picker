@@ -142,6 +142,7 @@ class Videos extends Component
 
                 if ($fresh && !$fresh->hasErrors()) {
                     $this->saveVideo($fresh);
+                    $this->_deleteReplacedRecord($record, $fresh);
 
                     if ($field instanceof VideoPickerField) {
                         // A successful refresh ends this field's private revalidate backoff.
@@ -246,6 +247,7 @@ class Videos extends Component
 
                 if ($fresh && !$fresh->hasErrors()) {
                     $this->saveVideo($fresh);
+                    $this->_deleteReplacedRecord($record, $fresh);
 
                     if ($field instanceof VideoPickerField) {
                         $fresh->sourceHandle = $this->_preferredSourceHandle(
@@ -1055,6 +1057,25 @@ class Videos extends Component
         }
 
         return $expires <= new DateTime();
+    }
+
+    /**
+     * A refresh can find the video under a new URL, such as a Vimeo video made unlisted or public, and saves it there.
+     * The row it refreshed would stay expired and be refreshed on every read, so remove it. URLs it served then find
+     * the new row under the usual rules for other URLs of a video.
+     */
+    private function _deleteReplacedRecord(VideoRecord $record, Video $fresh): void
+    {
+        if (!$fresh->id || !$fresh->url || (string)$record->videoUrl === $fresh->url) {
+            return;
+        }
+
+        // `saveVideo()` finds its row through the database's collation, so only delete when it saved a different row.
+        $savedId = VideoRecord::find()->select(['id'])->where(['videoUrl' => $fresh->url])->scalar();
+
+        if ($savedId !== false && (int)$savedId !== (int)$record->id) {
+            $record->delete();
+        }
     }
 
     private function _markRevalidateFailure(VideoRecord $record, string $status, string $error): void
