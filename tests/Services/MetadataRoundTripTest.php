@@ -55,6 +55,41 @@ it('reads legacy emoji snapshots and upgrades their encoding on refresh', functi
     }
 });
 
+it('converts a legacy snapshot once, without a refresh', function() {
+    $video = new Video(['id' => 'legacy-convert', 'url' => 'https://example.test/legacy-convert', 'title' => 'Legacy 😄 “日本語”', 'raw' => ['views' => 12, 'tags' => []]]);
+    $load = fn() => VideoRecord::findOne(['videoUrl' => $video->url]);
+
+    try {
+        (new Videos())->saveVideo($video);
+        $record = $load();
+        $record->setAttributes(['data' => StringHelper::emojiToShortcodes(Json::encode($video)), 'dataVersion' => 0, 'status' => 'stale', 'lastError' => 'Gone.'], false);
+        $record->save(false);
+        $before = $load();
+
+        // Someone's save must not depend on this, so a read during one converts the video but not the row.
+        $transaction = Craft::$app->getDb()->beginTransaction();
+
+        try {
+            expect((new Videos())->getVideoByUrl($video->url)->title)->toBe($video->title)
+                ->and((int)$load()->dataVersion)->toBe(0);
+        } finally {
+            $transaction->rollBack();
+        }
+
+        expect((new Videos())->getVideoByUrl($video->url)->toArray())->toBe($video->toArray());
+        $after = $load();
+
+        // Only the encoding changes. It's still due to be refreshed when it was, for the same reason.
+        expect((int)$after->dataVersion)->toBe(1)
+            ->and($after->data)->toBe($video->serializeData())
+            ->and($after->getAttributes(null, ['data', 'dataVersion']))->toBe($before->getAttributes(null, ['data', 'dataVersion']));
+
+        expect((new Videos())->getVideoByUrl($video->url)->toArray())->toBe($video->toArray());
+    } finally {
+        VideoRecord::deleteAll(['videoUrl' => $video->url]);
+    }
+});
+
 it('keeps case-distinct video paths in separate snapshots', function() {
     $base = 'https://example.test/letter-case/';
     $urls = [$base . 'FilmA', $base . 'Filma'];

@@ -1151,15 +1151,41 @@ class Videos extends Component
 
     private function _videoFromRecord(VideoRecord $record): Video
     {
-        // Existing snapshots used shortcode encoding; new JSON is already lossless.
-        $data = (int)$record->dataVersion === 0
-            ? StringHelper::shortcodesToEmoji($record->data)
-            : $record->data;
-        $video = new Video(Json::decode($data));
+        $video = new Video((int)$record->dataVersion === 0 ? $this->_convertRecordData($record) : Json::decode($record->data));
         $video->cacheStatus = $record->status ?: self::CACHE_OK;
         $video->cacheError = $record->lastError;
 
         return $video;
+    }
+
+    /**
+     * Snapshots from before 2.1.0 hold emoji as shortcodes, which are slow to convert. Convert one the first time it's
+     * read and keep the result, because a video the provider no longer has is never saved again.
+     */
+    private function _convertRecordData(VideoRecord $record): array
+    {
+        $previous = $record->data;
+        $data = Json::decode(StringHelper::shortcodesToEmoji($previous));
+
+        // This is only to save time later, so don't risk the changes someone is saving for it.
+        if (Transaction::isOpen()) {
+            return $data;
+        }
+
+        try {
+            // Escape Unicode, as new snapshots do. The table can still be utf8mb3, which has no emoji.
+            $values = ['data' => Json::encode($data, 0), 'dataVersion' => 1];
+            Db::update(VideoRecord::tableName(), $values, ['id' => $record->id, 'dataVersion' => 0, 'data' => $previous], [], false);
+
+            // Mark them as saved, so saving a failed refresh's status on this record doesn't also write them, over a
+            // newer snapshot from another request.
+            $record->setAttributes($values, false);
+            $record->setOldAttributes(array_merge($record->getOldAttributes(), $values));
+        } catch (Throwable $e) {
+            VideoPicker::error('Unable to convert the saved copy of “' . $record->videoUrl . '”: ' . $e->getMessage());
+        }
+
+        return $data;
     }
 
     /**
