@@ -11,6 +11,8 @@
 - Fixed Sprout Video page URLs that differ slightly from the saved one, such as with `http://` or a tracking parameter, not using or clearing the saved copy.
 - Fixed an error where a video with a long description, in a script such as Cyrillic or Japanese, couldn’t be saved or displayed on MySQL and MariaDB.
 - Fixed an error when updating from a version before 2.3.0 on MySQL and MariaDB, for sites with a saved private video that has a long description in a script such as Cyrillic or Japanese.
+- Fixed draft autosaves and `resave/entries` failing with a “Duplicate entry” error when another request saved the same new video at the same time.
+- Fixed entry changes being lost without an error when two people saved entries with the same videos at the same time.
 - Fixed generic embed pages that answered with an error status, such as during an outage or a rate limit, being cached for the Embed Cache Duration, so the video stayed unavailable for up to an hour after the page recovered. They’re now looked up again after the Embed Error Cache Duration.
 - Fixed failed generic embed lookups requesting the provider’s oEmbed endpoint up to 16 times.
 - Fixed generic embeds of URLs that redirect, such as `youtu.be` and Bilibili `b23.tv` share links, being read as if the page was at the URL entered, which lost Bilibili players, YouTube start times and full-size thumbnails, and could give thumbnails on the wrong host or an `http` player. Short links that lead to a provider with an enabled source now also resolve through that source in more cases.

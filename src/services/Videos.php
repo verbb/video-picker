@@ -8,6 +8,7 @@ use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\helpers\EmbedImagesExtractor;
 use verbb\videopicker\helpers\EmbedUrl;
 use verbb\videopicker\helpers\PinnedHttpClient;
+use verbb\videopicker\helpers\Transaction;
 use verbb\videopicker\models\Settings;
 use verbb\videopicker\models\Video;
 use verbb\videopicker\records\Video as VideoRecord;
@@ -290,11 +291,16 @@ class Videos extends Component
                     : Craft::t('video-picker', 'Unable to refresh video metadata.');
 
                 if ($fieldScopedPrivate) {
+                    $inTransaction = Transaction::isOpen();
+
                     Craft::$app->getCache()->set(
                         $privateBackoffKey,
                         ['status' => $status, 'error' => $error],
                         DateTimeHelper::intervalToSeconds(new DateInterval(self::REVALIDATE_BACKOFF)),
                     );
+
+                    // Craft only logs a failed cache write, and the cache can be in this database.
+                    Transaction::assertStillOpen($inTransaction);
 
                     return $this->_videosByUrl[$memoKey] = $this->_privateCacheMiss($videoUrl, $error, $status);
                 }
@@ -346,7 +352,7 @@ class Videos extends Component
             return;
         }
 
-        // Upsert by unique videoUrl. Retry once on unique-constraint races (DATA-04).
+        // Upsert by unique videoUrl. Retry once if another request gets in the way (DATA-04).
         for ($attempt = 0; $attempt < 2; $attempt++) {
             $record = VideoRecord::findOne([
                 'videoUrl' => $video->url,
@@ -381,14 +387,22 @@ class Videos extends Component
             ], false);
 
             try {
-                $record->save();
+                if ($record->getIsNewRecord()) {
+                    // Another request may have added the row since, and a MySQL transaction can't see it. Insert or overwrite in
+                    // one statement, as a failed insert would also abort a PostgreSQL transaction.
+                    Db::upsert(VideoRecord::tableName(), $record->getDirtyAttributes(), $replaceExisting);
+                } else {
+                    $record->save();
+                }
+
                 // Other URL aliases and field contexts may have memoized this snapshot.
                 $this->_videosByUrl = [];
 
                 return;
             } catch (Throwable $e) {
-                // Concurrent insert against the unique index — reload and overwrite.
-                if ($attempt === 0) {
+                // Leave a transaction to its caller. A deadlock undoes all of it, so a retry would keep this row and
+                // silently lose everything written before it.
+                if ($attempt === 0 && !Craft::$app->getDb()->getTransaction()) {
                     continue;
                 }
 
@@ -579,6 +593,8 @@ class Videos extends Component
             return $cached;
         }
 
+        $inTransaction = Transaction::isOpen();
+
         try {
             EmbedUrl::assertAllowed($url, $settings->embedAllowedDomains);
 
@@ -684,6 +700,9 @@ class Videos extends Component
             }
 
             return $payload;
+        } finally {
+            // Craft only logs a failed cache write, and the cache can be in this database.
+            Transaction::assertStillOpen($inTransaction);
         }
     }
 
@@ -909,9 +928,15 @@ class Videos extends Component
     private function _fetchLiveVideo(string $videoUrl, array $sources): ?Video
     {
         $firstError = null;
+        $inTransaction = Transaction::isOpen();
 
         foreach ($sources as $source) {
-            if ($video = $source->getVideoByUrl($videoUrl)) {
+            $video = $source->getVideoByUrl($videoUrl);
+
+            // Craft only logs a failed cache write, and the cache can be in this database.
+            Transaction::assertStillOpen($inTransaction);
+
+            if ($video) {
                 // A matching URL may belong to a later allowed account. Keep the
                 // first error for recovery only if none of those accounts can resolve it.
                 if ($video->hasErrors()) {
@@ -1149,12 +1174,17 @@ class Videos extends Component
      */
     private function _rememberLookupFailure(string $key, ?Video $video, array $sources): void
     {
+        $inTransaction = Transaction::isOpen();
+
         Craft::$app->getCache()->set(
             $key,
             ['errors' => $video?->getErrors() ?? []],
             DateTimeHelper::intervalToSeconds(new DateInterval(self::LOOKUP_FAILURE_BACKOFF)),
             new TagDependency(['tags' => array_map(static fn(SourceInterface $source) => $source->getLocalCacheTag(), $sources)]),
         );
+
+        // Craft only logs a failed cache write, and the cache can be in this database.
+        Transaction::assertStillOpen($inTransaction);
     }
 
     /** The result of a remembered failed lookup: no video, or one with the lookup's errors. */
@@ -1392,7 +1422,11 @@ class Videos extends Component
         if ($sourceUrl === null && $remembered !== false) {
             $cache->delete($cacheKey . ':source');
         } elseif ($sourceUrl !== null && $remembered !== $sourceUrl) {
+            $inTransaction = Transaction::isOpen();
             $cache->set($cacheKey . ':source', $sourceUrl, $this->_getCacheDuration());
+
+            // Craft only logs a failed cache write, and the cache can be in this database.
+            Transaction::assertStillOpen($inTransaction);
         }
 
         return $sourceUrl;

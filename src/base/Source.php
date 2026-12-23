@@ -21,6 +21,7 @@ use craft\validators\HandleValidator;
 use verbb\auth\helpers\Provider as ProviderHelper;
 use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\helpers\SourceSecurity;
+use verbb\videopicker\helpers\Transaction;
 
 use DateTime;
 use Throwable;
@@ -581,7 +582,11 @@ abstract class Source extends SavableComponent implements SourceInterface
 
     public function clearLocalCache(): void
     {
+        $inTransaction = Transaction::isOpen();
         TagDependency::invalidate(Craft::$app->getCache(), $this->_getLocalCacheTag());
+
+        // Craft only logs a failed cache write, and the cache can be in this database.
+        Transaction::assertStillOpen($inTransaction);
     }
 
     /**

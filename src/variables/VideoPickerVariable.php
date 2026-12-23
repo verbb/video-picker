@@ -4,6 +4,7 @@ namespace verbb\videopicker\variables;
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\helpers\Plugin as PluginHelper;
+use verbb\videopicker\helpers\Transaction;
 use verbb\videopicker\models\Video;
 
 use Throwable;
@@ -50,6 +51,8 @@ class VideoPickerVariable
 
     public function getVideoByUrl(string $videoUrl, bool $clearCache = false): ?Video
     {
+        $inTransaction = Transaction::isOpen();
+
         try {
             $videos = VideoPicker::$plugin->getVideos();
             $video = $videos->getVideoByUrl($videoUrl, $clearCache);
@@ -57,6 +60,9 @@ class VideoPickerVariable
 
             return $video;
         } catch (Throwable $e) {
+            // Generated fields and dynamic titles can call this during an element save.
+            Transaction::assertStillOpen($inTransaction, $e);
+
             VideoPicker::error('Couldn’t get video from its url (' . $videoUrl . '): ' . $e->getMessage());
         }
 
