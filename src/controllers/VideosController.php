@@ -116,7 +116,7 @@ class VideosController extends Controller
 
         PluginHelper::closeSession();
 
-        $video = VideoPicker::getInstance()->getVideos()->getVideoByUrl($url, $refresh, $field);
+        $video = $field->getVideoByUrl($url, $refresh);
 
         if (!$video) {
             return $this->asJson(['error' => Craft::t('video-picker', 'Unable to find the video.')]);

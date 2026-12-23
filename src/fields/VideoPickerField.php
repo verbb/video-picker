@@ -284,17 +284,7 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         if (is_string($value) && trim($value) !== '') {
             $value = trim($value);
 
-            $video = null;
-
-            if ($this->_isVideoUrl($value)) {
-                $videos = VideoPicker::$plugin->getVideos();
-
-                // Only resolve against sources that allow this field (source Available Fields).
-                $video = $videos->getVideoByUrl($value, false, $this);
-                $videos->limitCachingWithoutVideo($value, $video);
-            }
-
-            if ($video) {
+            if ($video = $this->getVideoByUrl($value)) {
                 if ($reason = $this->selectionPolicyError($video)) {
                     $video->addError('url', $reason);
                 }
@@ -503,6 +493,27 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         $settings = VideoPicker::$plugin->getSettings();
 
         return max(1, min(50, (int)$settings->videosPerPage));
+    }
+
+    /**
+     * The video for the URL typed or pasted into this field, or null when it isn't a URL. The preview and a save both
+     * look it up here, so a source finding its URL inside other text, such as embed code, can't preview what won't save.
+     */
+    public function getVideoByUrl(string $url, bool $refresh = false): ?Video
+    {
+        $url = trim($url);
+
+        if (!$this->_isVideoUrl($url)) {
+            return null;
+        }
+
+        $videos = VideoPicker::$plugin->getVideos();
+
+        // Only resolve against sources that allow this field (source Available Fields).
+        $video = $videos->getVideoByUrl($url, $refresh, $this);
+        $videos->limitCachingWithoutVideo($url, $video);
+
+        return $video;
     }
 
     /**
