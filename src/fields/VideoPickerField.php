@@ -3,6 +3,7 @@ namespace verbb\videopicker\fields;
 
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\gql\types\ArrayType;
+use verbb\videopicker\helpers\EmbedUrl;
 use verbb\videopicker\helpers\Plugin;
 use verbb\videopicker\models\Video;
 use verbb\videopicker\records\Video as VideoRecord;
@@ -641,14 +642,11 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
     /**
      * The field's preview also looks up URLs typed without a scheme (`youtu.be/…`) or with non-ASCII
      * characters, which `FILTER_VALIDATE_URL` rejects. Check a normalised copy so a URL that
-     * previewed can be saved. The lookup itself still gets the URL as typed, as the preview does.
+     * previewed can be saved. The lookup gets the URL as typed, as the preview does, and adds the scheme itself.
      */
     private function _isVideoUrl(string $value): bool
     {
-        if (preg_match('/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#:]|$)/i', $value)) {
-            $value = 'https://' . $value;
-        }
-
+        $value = EmbedUrl::addMissingScheme($value);
         $value = preg_replace_callback('/[^\x00-\x7F]+/', fn(array $match) => rawurlencode($match[0]), $value) ?? $value;
 
         return filter_var($value, FILTER_VALIDATE_URL) !== false;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isResolvableVideoUrl } from './videoUrl.js';
+import { isHttpVideoUrl, isResolvableVideoUrl } from './videoUrl.js';
 
 describe('isResolvableVideoUrl', () => {
     it.each([
@@ -44,5 +44,30 @@ describe('isResolvableVideoUrl', () => {
         'https://player.vimeo.com/video/76979871',
     ])('accepts Vimeo ID URLs with a hash, query or player path: %s', (url) => {
         expect(isResolvableVideoUrl(url)).toBe(true);
+    });
+});
+
+describe('isHttpVideoUrl', () => {
+    it.each([
+        'https://vimeo.com/acme/promo',
+        'http://videos.example.com/watch/1',
+        'vimeo.com/acme/promo',
+        'www.tiktok.com/@user/video/7300000000000000001',
+        'videos.example.com:8443/watch/1',
+    ])('accepts a URL with or without its scheme: %s', (url) => {
+        expect(isHttpVideoUrl(url)).toBe(true);
+    });
+
+    // The field refuses to save these, so a lookup would only show a preview that can't be kept.
+    it.each([
+        'not a video',
+        'vimeo.com/acme/promo and more text',
+        'My video vimeo.com/acme/promo',
+        '//www.youtube.com/embed/dQw4w9WgXcQ',
+        '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
+        'javascript:alert(1)',
+        'localhost/video',
+    ])('refuses other text: %s', (url) => {
+        expect(isHttpVideoUrl(url)).toBe(false);
     });
 });

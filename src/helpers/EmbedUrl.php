@@ -13,6 +13,15 @@ class EmbedUrl
     // Static Methods
     // =========================================================================
 
+    /**
+     * Add `https://` to an address entered without a scheme, such as `vimeo.com/123`. Anything that doesn't start with
+     * a domain name is returned unchanged.
+     */
+    public static function addMissingScheme(string $url): string
+    {
+        return preg_match('/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#:]|$)/i', $url) ? 'https://' . $url : $url;
+    }
+
     /** An empty allowed-domain list preserves the historical any-public-host default. */
     public static function assertAllowed(string $url, array $allowedDomains = []): void
     {

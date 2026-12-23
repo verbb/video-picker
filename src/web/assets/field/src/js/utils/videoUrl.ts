@@ -28,10 +28,13 @@ const BUNNY_STREAM_ID =
 const SPROUT_VIDEO_ID =
     /(?:https?:\/\/)?videos\.sproutvideo\.com\/embed\/([a-z0-9]+)(?:\/[a-z0-9]+)?|(?:https?:\/\/)?(?:www\.)?sproutvideo\.com\/videos\/([a-z0-9]+)/i;
 
+/** An address typed without a scheme, such as `vimeo.com/acme/promo`. The server adds `https://` to the same ones. */
+const SCHEMELESS_URL = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#:]\S*)?$/i;
+
 /** Custom providers own URL matching on the server; allow them on explicit commit. */
 export const isHttpVideoUrl = (url: string): boolean => {
     try {
-        const parsed = new URL(url);
+        const parsed = new URL(SCHEMELESS_URL.test(url) ? `https://${url}` : url);
         return parsed.protocol === 'https:' || parsed.protocol === 'http:';
     } catch {
         return false;

@@ -86,6 +86,8 @@ class Videos extends Component
     /** When given a Video Picker field, only match sources that allow that field. */
     public function getVideoByUrl(string $videoUrl, bool $clearCache = false, ?Field $field = null): ?Video
     {
+        // Source patterns allow a missing scheme, but generic discovery and Vimeo's unlisted hash need a full URL.
+        $videoUrl = EmbedUrl::addMissingScheme($videoUrl);
         $memoKey = $videoUrl . "\0" . ($field instanceof VideoPickerField ? (string)$field->id : '*');
 
         if (!$clearCache && array_key_exists($memoKey, $this->_videosByUrl)) {
@@ -403,7 +405,7 @@ class Videos extends Component
      */
     public function clearVideoCache(string $videoUrl): bool
     {
-        $videoUrl = trim($videoUrl);
+        $videoUrl = EmbedUrl::addMissingScheme(trim($videoUrl));
 
         if ($videoUrl === '') {
             return false;
