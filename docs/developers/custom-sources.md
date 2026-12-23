@@ -198,6 +198,50 @@ class MySourceProvider extends OAuthSource
 
 The outline shows Video Picker’s extension points rather than a finished provider. Add the provider’s OAuth scopes, error handling, pagination and response mapping before using it in production.
 
+### Use an API Key Instead
+
+For a platform that uses API keys, extend `verbb\videopicker\base\CredentialsSource` and leave out `getOAuthProviderClass()`. Add a public property for the key, and use `getCredentialsProviderConfig()` to set where the platform’s API lives and how the key is sent. Without it, requests such as `videos` have no address to go to and the source can’t connect.
+
+This example goes in `modules/sitemodule/MyKeySource.php`.
+
+```php
+namespace modules\sitemodule;
+
+use craft\helpers\App;
+use verbb\videopicker\base\CredentialsSource;
+
+class MyKeySource extends CredentialsSource
+{
+    public static string $providerHandle = 'myKeySource';
+
+    public ?string $apiKey = null;
+
+    public function getCredentialsProviderConfig(): array
+    {
+        return [
+            'base_uri' => 'https://api.provider.com/',
+            'headers' => [
+                'Authorization' => 'Bearer ' . App::parseEnv($this->apiKey),
+            ],
+        ];
+    }
+
+    public function isConfigured(): bool
+    {
+        return (bool)App::parseEnv($this->apiKey);
+    }
+
+    protected function pingCredentials(): void
+    {
+        $this->request('GET', 'videos');
+    }
+
+    // Add the remaining methods from the OAuth example, and import the classes they use.
+}
+```
+
+Add an `apiKey` field to your settings template so the key can be entered on the source.
+
 ## Register the Source
 
 Video Picker finds sources through the `registerSourceTypes` event. Register your class from your module or plugin’s `init()` method.
@@ -235,6 +279,14 @@ Returns the provider name shown when choosing a source type. This is a static me
 **Returns:** `string`
 
 Returns the class name of the OAuth provider that handles the connection: a `league/oauth2-client` provider that uses `verbb\auth\base\ProviderTrait` and defines `getBaseApiUrl()`, like `MyOAuthProvider` above, or one of Auth’s `verbb\auth\providers` classes. This static method is required for classes extending `OAuthSource`.
+:::
+
+::: reference
+### `getCredentialsProviderConfig()`
+
+**Returns:** `array`
+
+For classes extending `CredentialsSource`. Returns the [Guzzle](https://docs.guzzlephp.org/en/stable/request-options.html) client config used for every API request, with the API’s address as `base_uri` and the headers or `auth` option that send the credentials. Paths passed to `$this->request()` are added to `base_uri`. Pass credentials through `App::parseEnv()` so environment variables resolve.
 :::
 
 ::: reference
