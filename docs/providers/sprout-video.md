@@ -8,7 +8,7 @@ Follow these steps to configure Sprout Video for Video Picker.
 1. In the top-right profile dropdown, select **Account Settings**.
 1. Navigate to **API**.
 1. Copy your **API Key** and paste it into Video Picker.
-1. Save the source, then click **Connect** to verify the credentials.
+1. Turn on **Enabled** and save the source, then click **Connect** to verify the credentials.
 
 ### Explorer and URLs
 

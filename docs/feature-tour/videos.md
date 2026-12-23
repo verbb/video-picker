@@ -8,7 +8,7 @@ Use a Video Picker field when editors need to select a video for an entry. They 
 
 Create a field under **Settings → Fields**, name it Featured Video and give it the handle `featuredVideo`. Add it to the entry type's field layout. A Source must be enabled, connected and available to this field before editors can select its videos; [Sources](docs:feature-tour/sources) explains that setup.
 
-Enable **Show Explorer** when editors should browse the provider's library, and **Allow URL Input** when they should paste a known URL. Use **Placeholder** for a prompt such as “Paste a product video URL”. **Show Preview** lets editors check their selection, and **Show Provider Icon** identifies the video platform beside it.
+Enable **Show Explorer** when editors should browse the provider's library, and **Allow URL Input** when they should paste a known URL. With **Allow URL Input** on, use **Placeholder** for a prompt such as “Paste a product video URL”. **Show Preview** lets editors check their selection, and **Show Provider Icon** identifies the video platform beside it.
 
 For a public product page, enable **Public Videos Only** to exclude private videos from browsing where supported and reject private URL selections. Set **Minimum Duration** and **Maximum Duration** in seconds when the page requires a particular video length; these limits apply when the provider supplies a duration.
 

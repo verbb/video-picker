@@ -11,7 +11,7 @@ Follow these steps to configure Cloudflare Stream for Video Picker.
 1. Click the **Get Started** button next to **Create Custom Token**.
 1. Add an **Account** → **Stream** → **Read** permission.
 1. Copy the token and paste it into **API Token** in Video Picker.
-1. Save the source, then click **Connect** to verify the credentials.
+1. Turn on **Enabled** and save the source, then click **Connect** to verify the credentials.
 
 ### Explorer and URLs
 

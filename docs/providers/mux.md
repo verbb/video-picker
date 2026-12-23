@@ -10,7 +10,7 @@ Follow these steps to configure Mux for Video Picker.
 1. Give the token a **Name** and select at least **Mux Video** → **Read** for **Permissions**.
 1. Copy the **Token ID** and paste into **Token ID** in Video Picker.
 1. Copy the **Secret Key** and paste into **Token Secret** in Video Picker.
-1. Save the source, then click **Connect** to verify the credentials.
+1. Turn on **Enabled** and save the source, then click **Connect** to verify the credentials.
 
 ### Explorer and URLs
 
@@ -19,3 +19,5 @@ After connecting, open a Video Picker field and browse **Assets**. Select a know
 Assets with only signed playback IDs do not have a thumbnail available through this integration. Verify that your chosen assets can be played with their intended access settings before making the Source available to editors.
 
 You can paste URLs from `player.mux.com` or `stream.mux.com`. The preview uses creator metadata or the account's organisation name for the owner. Mux videos do not supply a description.
+
+Video Picker only loads Mux assets. Live streams don’t appear in the explorer, and a field refuses a live stream’s URL.

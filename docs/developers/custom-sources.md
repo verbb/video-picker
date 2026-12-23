@@ -316,6 +316,23 @@ If your source needs no settings, return `null` instead of leaving this method o
 :::
 
 ::: reference
+### `getCredentialAttributes()`
+
+**Returns:** `array`
+
+Returns the names of the settings that need the **Manage source credentials and connections** permission. `OAuthSource` returns `clientId` and `clientSecret`. `CredentialsSource` returns every setting, including **Available Fields**, so nothing is exposed until you choose what is. With that default, someone who only has the **Sources** permission can’t create a source of this type or change its **Available Fields**. If they clear every field, the source keeps the ones it had.
+
+To let them do both, return only the settings that hold credentials. They can then see and change every setting you leave out:
+
+```php
+public function getCredentialAttributes(): array
+{
+    return ['apiKey'];
+}
+```
+:::
+
+::: reference
 ### `isConfigured()`
 
 **Returns:** `bool`

@@ -11,7 +11,7 @@ Follow these steps to configure Dailymotion for Video Picker.
 1. Copy the **API Key** and paste into **API Key** in Video Picker.
 1. Copy the **API Secret** and paste into **API Secret** in Video Picker.
 1. Optionally, enter a **Channel Username** (profile name without `@`) or **Profile ID** to add a **Channel Uploads** collection to the video explorer and search that channel.
-1. Save the source, then click **Connect** to verify the credentials.
+1. Turn on **Enabled** and save the source, then click **Connect** to verify the credentials.
 
 ### Explorer and URLs
 

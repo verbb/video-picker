@@ -13,7 +13,7 @@ Create a Google OAuth client so Video Picker can browse videos available to the 
 5. Open **Clients**, create an OAuth client and choose **Web application**.
 6. Give the client a name that identifies this Craft environment.
 7. Under **Authorised redirect URIs**, add the exact **Redirect URI** shown by the Video Picker Source. Add a URI for each environment that will connect independently.
-8. Copy the generated **Client ID** and **Client Secret** into the Video Picker Source and save it.
+8. Copy the generated **Client ID** and **Client Secret** into the Video Picker Source, turn on **Enabled** and save it.
 9. Click **Connect**, authorise the requested YouTube access and confirm the Source reports a connected account.
 
 ## Production Connections
@@ -27,6 +27,8 @@ Reconnect the Video Picker Source after changing the app's publishing status so 
 ## Privacy Enhanced Mode
 
 Enable **Privacy Enhanced Mode** on the YouTube Source to embed with `youtube-nocookie.com` instead of `youtube.com`.
+
+With more than one YouTube Source, a public video may use another Source’s setting. [Several Sources for One Provider](docs:feature-tour/sources#several-sources-for-one-provider) explains how to avoid that.
 
 ## Local Testing Proxy
 

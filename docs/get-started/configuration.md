@@ -84,7 +84,7 @@ How long, in seconds, to retain a failed embed lookup before retrying the URL. S
 
 **Type:** `int` · **Default:** `604800`
 
-How long, in seconds, to retain selected-video metadata before the next read attempts a refresh. The minimum is 3600 (one hour). If the refresh fails, the last successful copy remains available.
+How long, in seconds, to retain selected-video metadata before the next read refreshes it from the provider. That read waits for the provider. The minimum is 3600 (one hour). If the refresh fails, the last successful copy remains available.
 :::
 
 
