@@ -69,6 +69,11 @@ export class ExplorerDialog {
     private closed = false;
     private removeUiLayer: (() => void) | null = null;
     private requestVersion = 0;
+    /**
+     * The chosen source's collections while they load, or after they fail. Kept apart from `requestVersion`, so typing a
+     * search doesn't drop them. A new request replaces it, which drops the answer to the one before.
+     */
+    private pendingSections: { failed: boolean } | null = null;
 
     private bodyEl!: HTMLElement;
     private footerRefresh!: HTMLElement;
@@ -189,6 +194,7 @@ export class ExplorerDialog {
 
     close(): void {
         this.invalidateRequests();
+        this.pendingSections = null;
         this.dialog.open = false;
     }
 
@@ -246,7 +252,7 @@ export class ExplorerDialog {
         this.nextPage = null;
         this.loadingVideos = false;
         this.videosError = toExplorerError(error);
-        this.render();
+        this.render(true);
     }
 
     private noBrowseMethodError(): AjaxErrorInfo {
@@ -343,6 +349,7 @@ export class ExplorerDialog {
 
     private fetchSources(refresh = false): void {
         const version = this.invalidateRequests();
+        this.pendingSections = null;
         this.loadingSources = true;
         this.sourcesError = null;
         this.render();
@@ -377,6 +384,10 @@ export class ExplorerDialog {
                 const previousHandle = this.currentSource?.handle;
                 this.currentSource =
                     this.sources.find((s) => s.handle === previousHandle) ?? this.sources[0];
+
+                if (this.currentSource.handle !== previousHandle) {
+                    this.setCollection(null);
+                }
 
                 try {
                     await this.ensureSourceSections(this.currentSource, refresh);
@@ -421,17 +432,24 @@ export class ExplorerDialog {
 
     /**
      * Fetch the chosen source's sections separately from the source inventory,
-     * so a provider failure leaves other sources available.
+     * so a provider failure leaves other sources available. Resolves to false when
+     * the editor has moved on, and the answer was dropped.
      */
-    private async ensureSourceSections(source: Source | null, refresh = false): Promise<void> {
-        const version = this.requestVersion;
+    private async ensureSourceSections(source: Source | null, refresh = false): Promise<boolean> {
+        this.pendingSections = null;
+
         if (!source) {
-            return;
+            return true;
         }
 
         if (!refresh && (source.sections?.length ?? 0) > 0) {
-            return;
+            return true;
         }
+
+        const pending = { failed: false };
+        this.pendingSections = pending;
+        const isCurrent = (): boolean => !this.closed && this.pendingSections === pending
+            && this.currentSource?.handle === source.handle;
 
         const data: Record<string, unknown> = {
             fieldId: this.options.fieldId,
@@ -443,29 +461,95 @@ export class ExplorerDialog {
             data.refresh = true;
         }
 
-        const response = await Craft.sendActionRequest('POST', 'video-picker/videos/get-sources', {
-            data,
-        });
-        if (!this.isCurrentRequest(version)) {
-            return;
+        let response: { data: Source[] };
+
+        try {
+            response = await Craft.sendActionRequest('POST', 'video-picker/videos/get-sources', { data });
+        } catch (error: unknown) {
+            if (!isCurrent()) {
+                return false;
+            }
+
+            pending.failed = true;
+            throw error;
         }
 
+        if (!isCurrent()) {
+            return false;
+        }
+
+        this.pendingSections = null;
         const list = (response.data ?? []) as Source[];
         const hydrated = list.find((s) => s.handle === source.handle);
 
         if (!hydrated) {
-            return;
+            return true;
         }
 
         // Merge into the in-memory source list so the select stays consistent.
         this.sources = this.sources.map((s) => (s.handle === hydrated.handle ? hydrated : s));
         this.currentSource = hydrated;
+
+        return true;
+    }
+
+    private chooseSource(source: Source): void {
+        this.pendingSections = null;
+        this.currentSource = source;
+        // The last source's collection and search mean nothing to this one.
+        this.setCollection(null);
+        this.reset();
+        this.browseSource();
+    }
+
+    /**
+     * Browse the chosen source from its first collection, once its collections load. A search typed in the meantime
+     * carries on, and only the sidebar changes.
+     */
+    private browseSource(): void {
+        this.invalidateRequests();
+        this.searching = false;
+        this.nextPage = null;
+        this.loadingVideos = true;
+        this.videosError = null;
+        this.render(true);
+
+        if (this.pendingSections && !this.pendingSections.failed) {
+            return;
+        }
+
+        void this.ensureSourceSections(this.currentSource)
+            .then((current) => {
+                if (!current) {
+                    return;
+                }
+
+                this.setCollection(this.currentSource?.sections?.[0]?.collections?.[0] ?? null);
+                this.renderCollections();
+
+                if (!this.query.trim()) {
+                    this.fetchVideos();
+                }
+            })
+            .catch((error: unknown) => {
+                // A search can still work. Emptying it tries the collections again.
+                if (!this.query.trim()) {
+                    this.invalidateRequests();
+                    this.handleHydrateError(error);
+                }
+            });
     }
 
     private fetchVideos(): void {
         const version = this.invalidateRequests();
 
         if (!this.currentSource || this.closed) {
+            return;
+        }
+
+        // Nothing to browse until the source's collections load.
+        if (this.pendingSections && !this.currentCollection) {
+            this.browseSource();
             return;
         }
 
@@ -736,6 +820,18 @@ export class ExplorerDialog {
         this.bodyEl.appendChild(explorer);
     }
 
+    /** Fill in the sidebar's collections, keeping the source select and search box the editor may be using. */
+    private renderCollections(): void {
+        const nav = this.buildSidebar().querySelector('nav');
+
+        if (nav) {
+            this.bodyEl.querySelector('nav')?.replaceWith(nav);
+        }
+
+        this.renderedSource = this.currentSource;
+        this.renderedCollection = this.currentCollection;
+    }
+
     /** Avoid full re-render while appending — only swap the Load More / spinner row. */
     private renderMoreState(): void {
         const more = this.bodyEl.querySelector('.vp-videos-more');
@@ -828,29 +924,7 @@ export class ExplorerDialog {
                 return;
             }
 
-            const version = this.invalidateRequests();
-            this.currentSource = next;
-            this.loadingVideos = true;
-            this.videosError = null;
-            this.render();
-
-            void this.ensureSourceSections(next)
-                .then(() => {
-                    if (!this.isCurrentRequest(version)) {
-                        return;
-                    }
-
-                    this.setCollection(this.currentSource?.sections?.[0]?.collections?.[0] ?? null);
-                    this.reset();
-                    this.fetchVideos();
-                })
-                .catch((error: unknown) => {
-                    if (!this.isCurrentRequest(version)) {
-                        return;
-                    }
-
-                    this.handleHydrateError(error);
-                });
+            this.chooseSource(next);
         });
 
         selectWrap.appendChild(select);

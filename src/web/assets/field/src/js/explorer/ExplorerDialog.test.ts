@@ -138,6 +138,151 @@ it('does not restore an earlier source after its hydration completes', async () 
     expect(dialog.currentSource.handle).toBe('second');
 });
 
+// Choose another source while a playlist of the first one is open, using the dialog's own source select and search box.
+function chooseSource(handle = 'second') {
+    const { dialog, requests } = fixture();
+    const collection = (method: string, id?: string) => ({ name: method, method, options: id ? { id } : {} });
+    const loaded = (name: string) => ({ handle: name, name, sections: [{ name: 'Library', collections: [collection('uploads'), collection('playlist', `${name} playlist`)] }] });
+    const sources = [loaded('first'), { handle: 'second', name: 'second', sections: [] }, { handle: 'third', name: 'third', sections: [] }];
+    const created: any[] = [];
+    vi.stubGlobal('document', { createElement: (tag: string) => {
+        const el: any = {
+            tag, listeners: {}, classList: { add: vi.fn(), toggle: vi.fn() }, setAttribute: vi.fn(), removeAttribute: vi.fn(),
+            append: vi.fn(), appendChild: vi.fn(),
+            addEventListener: (type: string, listener: unknown) => { el.listeners[type] = listener; },
+        };
+        created.push(el);
+        return el;
+    }, createTextNode: (text: string) => ({ text }) });
+    vi.stubGlobal('customElements', { whenDefined: () => new Promise(() => {}) });
+    Object.assign(Craft, { t: (_category: string, message: string) => message });
+    let queued = false;
+    Object.assign(dialog, {
+        sources, currentSource: sources[0], currentCollection: collection('playlist', 'first playlist'),
+        dialog: {}, renderVideoResults: vi.fn(), renderCollections: vi.fn(),
+        debouncedSearch: Object.assign(() => { queued = true; }, { cancel: () => { queued = false; } }),
+    });
+    dialog.buildSidebar();
+    const select = created.find((el) => el.tag === 'pk-select');
+    const choose = (name: string) => { select.value = name; select.listeners['pk-change'](); };
+    choose(handle);
+    dialog.buildMain();
+    const box = created.find((el) => el.tag === 'pk-input');
+    return {
+        dialog, requests, choose,
+        type: (query: string) => { box.value = query; box.listeners.input(); },
+        /** The pause after typing that starts the search. */
+        pause: () => { if (queued) { queued = false; dialog.search(); } },
+        arrive: (request: ReturnType<typeof deferred>, name = handle) => settle(request, [loaded(name)]),
+        fail: async (request: ReturnType<typeof deferred>) => { request.reject(new Error('Provider unavailable')); await new Promise((resolve) => setTimeout(resolve, 0)); },
+        /** What each request asked for: a source's collections, or videos. */
+        sent: () => vi.mocked(Craft.sendActionRequest).mock.calls.map(([, , { data }]: any) => (data.hydrate ? `${data.hydrate} collections` : [data.source, data.method, ...Object.values(data.options)].join(' '))),
+    };
+}
+
+it('opens a chosen source at its first collection', async () => {
+    const { dialog, requests, arrive, sent } = chooseSource();
+    await arrive(requests[0]);
+    expect(dialog.currentSource.sections).toHaveLength(1);
+    expect(sent()).toEqual(['second collections', 'second uploads']);
+});
+
+it.each(['before the search starts', 'while the search runs', 'after the search finishes'])('keeps a chosen source’s collections when they arrive %s', async (when) => {
+    const { dialog, requests, type, pause, arrive, sent } = chooseSource();
+    type('cats');
+    if (when === 'before the search starts') await arrive(requests[0]);
+    pause();
+    if (when === 'while the search runs') await arrive(requests[0]);
+    await settle(requests[1], { videos: [{ id: 'cat' }], nextPage: null });
+    if (when === 'after the search finishes') await arrive(requests[0]);
+    expect(dialog.currentSource.sections).toHaveLength(1);
+    expect(dialog.query).toBe('cats');
+    expect(dialog.videos).toEqual([{ id: 'cat' }]);
+    expect(dialog.loadingVideos).toBe(false);
+    // Both sources have playlists, so the first one's would be a valid request here.
+    type('');
+    pause();
+    expect(sent()).toEqual(['second collections', 'second search cats', 'second uploads']);
+});
+
+it('waits for the collections when the search is cleared before they arrive', async () => {
+    const { dialog, requests, type, pause, arrive, sent } = chooseSource();
+    type('cats');
+    pause();
+    type('');
+    pause();
+    expect(dialog.loadingVideos).toBe(true);
+    expect(sent()).toEqual(['second collections', 'second search cats']);
+    await settle(requests[1], { videos: [{ id: 'cat' }], nextPage: null });
+    expect(dialog.videos).toEqual([]);
+    await arrive(requests[0]);
+    expect(sent()).toEqual(['second collections', 'second search cats', 'second uploads']);
+});
+
+it.each([true, false])('asks for a source’s collections again when a search is cleared after they failed (typed first: %s)', async (typedFirst) => {
+    const { dialog, requests, type, pause, arrive, fail, sent } = chooseSource();
+    if (typedFirst) type('cats');
+    await fail(requests[0]);
+    // A search still works, so the error doesn't replace it.
+    expect(Boolean(dialog.videosError)).toBe(!typedFirst);
+    type('cats');
+    pause();
+    await settle(requests[1], { videos: [{ id: 'cat' }], nextPage: null });
+    expect(dialog.videosError).toBeNull();
+    type('');
+    pause();
+    await fail(requests[2]);
+    expect(dialog.videosError.text).toContain('Provider unavailable');
+    type('');
+    pause();
+    await arrive(requests[3]);
+    expect(sent()).toEqual(['second collections', 'second search cats', 'second collections', 'second collections', 'second uploads']);
+});
+
+it.each([true, false])('drops the collections of a source the editor has left (they fail: %s)', async (fails) => {
+    const { dialog, requests, choose, type, pause, arrive, fail, sent } = chooseSource();
+    choose('third');
+    type('cats');
+    await (fails ? fail(requests[0]) : arrive(requests[0]));
+    expect(dialog.currentSource.handle).toBe('third');
+    expect(dialog.currentCollection).toBeNull();
+    await arrive(requests[1], 'third');
+    type('');
+    pause();
+    expect(sent()).toEqual(['second collections', 'third collections', 'third uploads']);
+});
+
+it('uses only the latest answer when a source is left and chosen again', async () => {
+    const { dialog, requests, choose, arrive, sent } = chooseSource();
+    choose('first');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    choose('second');
+    await arrive(requests[0]);
+    expect(dialog.currentCollection).toBeNull();
+    await arrive(requests[2]);
+    expect(sent()).toEqual(['second collections', 'first uploads', 'second collections', 'second uploads']);
+});
+
+it('drops a source’s collections when the explorer closes', async () => {
+    const { dialog, requests, arrive, sent } = chooseSource();
+    dialog.close();
+    await arrive(requests[0]);
+    expect(dialog.currentSource.sections).toEqual([]);
+    expect(sent()).toEqual(['second collections']);
+});
+
+it('forgets the collection of a source that a refresh no longer lists', async () => {
+    const { dialog, requests } = fixture();
+    dialog.fetchSources(true);
+    await settle(requests[0], [{ handle: 'second', sections: [] }]);
+    requests[1].reject(new Error('Provider unavailable'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    dialog.searchVideos();
+    expect(Craft.sendActionRequest).toHaveBeenLastCalledWith('POST', 'video-picker/videos/get-sources', {
+        data: { fieldId: undefined, hydrate: 'second' },
+    });
+});
+
 it('ignores requests that finish after the explorer closes', async () => {
     const { dialog, requests } = fixture();
     dialog.fetchVideos();
