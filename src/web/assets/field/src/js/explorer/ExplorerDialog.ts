@@ -521,6 +521,8 @@ export class ExplorerDialog {
 
     private fetchMoreVideos(): void {
         const version = this.requestVersion;
+        // Loading replaces the button, so note now whether it had focus.
+        const fromLoadMore = Boolean(document.activeElement?.closest('.vp-videos-more'));
 
         if (!this.currentSource || this.closed || this.loadingMore || this.loadingVideos || !this.nextPage) {
             return;
@@ -580,11 +582,17 @@ export class ExplorerDialog {
                 // rebuild so keyboard nav can continue on the same / selected card.
                 const restoreId = this.captureFocusedVideoId();
                 const scrollTop = this.mainEl?.scrollTop ?? 0;
+                const reveal = fromLoadMore && this.isLoadMoreInView();
                 this.render(true);
                 if (this.mainEl) {
                     this.mainEl.scrollTop = scrollTop;
                 }
                 this.restoreVideoCardFocus(restoreId);
+
+                if (fromLoadMore && restoreId == null) {
+                    this.focusAfterLoadMore(previousCount, reveal);
+                }
+
                 this.announceVideoCount(previousCount);
             });
     }
@@ -913,7 +921,10 @@ export class ExplorerDialog {
             }
         }
 
-        return this.currentVideo?.id != null ? String(this.currentVideo.id) : null;
+        // The selection can be the field's saved video or one from another collection, without a card here.
+        const selectedId = this.currentVideo?.id != null ? String(this.currentVideo.id) : null;
+
+        return this.videos.some((video) => String(video.id) === selectedId) ? selectedId : null;
     }
 
     private restoreVideoCardFocus(videoId: string | null): void {
@@ -925,7 +936,68 @@ export class ExplorerDialog {
             `.vp-video-card[data-video-id="${CSS.escape(videoId)}"]`,
         ) as HTMLElement | null;
 
-        card?.focus({ preventScroll: true });
+        if (card) {
+            this.focusCard(card);
+        }
+    }
+
+    /** Focus a card and make it the grid's tab stop, so leaving and re-entering the grid comes back to it. */
+    private focusCard(card: HTMLElement): void {
+        this.bodyEl.querySelectorAll<HTMLElement>('.vp-video-card').forEach((other) => {
+            other.tabIndex = other === card ? 0 : -1;
+        });
+
+        card.focus({ preventScroll: true });
+    }
+
+    /**
+     * Load More had focus and there's no card to return to. Carry on from the first video the page added. When it added
+     * none, stay on the new Load More, or go to the last card once there are no more pages. `reveal` scrolls the target
+     * fully into view.
+     */
+    private focusAfterLoadMore(firstNewIndex: number, reveal: boolean): void {
+        const focusIsFree = (): boolean => !document.activeElement || document.activeElement === document.body;
+
+        // The editor may have moved to search or another control while the page loaded.
+        if (!focusIsFree()) {
+            return;
+        }
+
+        const cards = this.bodyEl.querySelectorAll<HTMLElement>('.vp-video-card');
+        const button = this.bodyEl.querySelector<HTMLElement & { updateComplete?: Promise<unknown> }>('.vp-videos-more pk-button');
+
+        if (!cards[firstNewIndex] && button) {
+            // A new `pk-button` can't take focus until it has rendered.
+            void Promise.resolve(button.updateComplete).then(() => {
+                if (!this.closed && button.isConnected && focusIsFree()) {
+                    button.focus({ preventScroll: true });
+
+                    if (reveal) {
+                        button.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+            });
+
+            return;
+        }
+
+        const card = cards[firstNewIndex] ?? cards[cards.length - 1];
+
+        if (card) {
+            this.focusCard(card);
+
+            if (reveal) {
+                card.scrollIntoView({ block: 'nearest' });
+            }
+        }
+    }
+
+    /** Whether the Load More row is at least partly in view. When it isn't, the editor has scrolled away from it. */
+    private isLoadMoreInView(): boolean {
+        const row = this.bodyEl.querySelector('.vp-videos-more')?.getBoundingClientRect();
+        const panel = this.mainEl?.getBoundingClientRect();
+
+        return Boolean(row && panel && row.top < panel.bottom && row.bottom > panel.top);
     }
 
     private buildMain(): HTMLElement {

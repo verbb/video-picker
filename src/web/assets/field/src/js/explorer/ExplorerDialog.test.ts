@@ -15,6 +15,7 @@ function fixture() {
         requests.push(request);
         return request.promise;
     }) });
+    vi.stubGlobal('document', { activeElement: null });
     // Exercise request ordering without replacing the explorer's request handlers.
     const dialog = Object.assign(Object.create(ExplorerDialog.prototype), {
         options: {}, closed: false, requestVersion: 0, loadingMore: false,
@@ -122,6 +123,93 @@ it('clears obsolete results and selection when refreshed sources are no longer a
     expect(dialog.currentVideo).toBeNull();
     expect(dialog.videos).toEqual([]);
     expect(dialog.nextPage).toBeNull();
+});
+
+// Load More as the editor leaves it: pressed with the keyboard, then replaced by the spinner, so focus is on the body.
+// `rowTop` is where the Load More row sits in a panel 400px tall.
+function pressLoadMore(videos: string[], selected: string | null = null, rowTop = 375) {
+    const { dialog, requests } = fixture();
+    class FakeElement {
+        isConnected = true;
+        tabIndex = -1;
+        scrollIntoView = vi.fn();
+        constructor(public name: string, private area: string) {}
+        closest(selector: string) { return selector === this.area ? this : null; }
+        getBoundingClientRect() { return { top: rowTop, bottom: rowTop + 50 }; }
+        focus() { page.activeElement = this; }
+    }
+    const body = new FakeElement('body', '');
+    const page: { body: FakeElement; activeElement: FakeElement } = { body, activeElement: new FakeElement('old Load More', '.vp-videos-more') };
+    let cards: FakeElement[] = [];
+    let button: FakeElement | null = null;
+    vi.stubGlobal('HTMLElement', FakeElement);
+    vi.stubGlobal('CSS', { escape: (value: string) => value });
+    vi.stubGlobal('document', page);
+    delete dialog.captureFocusedVideoId;
+    delete dialog.restoreVideoCardFocus;
+    Object.assign(dialog, {
+        videos: videos.map((id) => ({ id })),
+        currentVideo: selected ? { id: selected } : null,
+        renderMoreState: () => { page.activeElement = body; },
+        render: () => {
+            cards = dialog.videos.map(({ id }: { id: string }) => new FakeElement(id, '.vp-video-card'));
+            button = dialog.nextPage ? new FakeElement('Load More', '.vp-videos-more') : null;
+        },
+        mainEl: { scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 400 }) },
+        bodyEl: {
+            querySelectorAll: () => cards,
+            querySelector: (selector: string) => (selector === '.vp-videos-more pk-button' ? button
+                : selector === '.vp-videos-more' ? body
+                : cards.find((card) => selector === `.vp-video-card[data-video-id="${card.name}"]`) ?? null),
+        },
+    });
+    dialog.fetchMoreVideos();
+    return {
+        page, FakeElement,
+        load: (added: string[], nextPage: string | null) => settle(requests[0], { videos: added.map((id) => ({ id })), nextPage }),
+        tabStops: () => cards.flatMap((card, index) => (card.tabIndex === 0 ? [index] : [])),
+        focusedIndex: () => cards.indexOf(page.activeElement),
+    };
+}
+
+it.each([
+    { state: 'nothing is selected', loaded: ['one'], selected: null, added: ['two', 'three'], nextPage: null, focused: 'two' },
+    { state: 'the selected video is loaded', loaded: ['one'], selected: 'one', added: ['two'], nextPage: null, focused: 'one' },
+    { state: 'the selected video has no card', loaded: ['one'], selected: 'saved', added: ['two'], nextPage: null, focused: 'two' },
+    { state: 'the page added nothing and more remain', loaded: ['one'], selected: null, added: [], nextPage: 'later', focused: 'Load More' },
+    { state: 'no video has loaded yet', loaded: [], selected: null, added: [], nextPage: 'later', focused: 'Load More' },
+    { state: 'the last page added nothing', loaded: ['one', 'two'], selected: null, added: [], nextPage: null, focused: 'two' },
+])('keeps keyboard focus after Load More when $state', async ({ loaded, selected, added, nextPage, focused }) => {
+    const { page, load } = pressLoadMore(loaded, selected);
+    await load(added, nextPage);
+    expect(page.activeElement.name).toBe(focused);
+});
+
+it.each([
+    { target: 'the new card', added: ['two'], rowTop: 375, scrolls: 1 },
+    { target: 'the new card', added: ['two'], rowTop: 400, scrolls: 0 },
+    { target: 'Load More', added: [], rowTop: 375, scrolls: 1 },
+    { target: 'Load More', added: [], rowTop: 400, scrolls: 0 },
+])('scrolls to $target only when the Load More row was in view (row at $rowTop)', async ({ added, rowTop, scrolls }) => {
+    const { page, load } = pressLoadMore(['one'], null, rowTop);
+    await load(added, 'later');
+    expect(page.activeElement.name).toBe(added[0] ?? 'Load More');
+    expect(page.activeElement.scrollIntoView).toHaveBeenCalledTimes(scrolls);
+});
+
+it('focuses the new card when a page repeats a video, and makes it the tab stop', async () => {
+    const { load, focusedIndex, tabStops } = pressLoadMore(['one', 'two']);
+    await load(['one', 'three'], null);
+    expect(focusedIndex()).toBe(2);
+    expect(tabStops()).toEqual([2]);
+});
+
+it('leaves focus alone when the editor moved to another control during Load More', async () => {
+    const { page, FakeElement, load } = pressLoadMore(['one']);
+    const search = new FakeElement('search', '.vp-videos-search-wrapper');
+    page.activeElement = search;
+    await load(['two'], null);
+    expect(page.activeElement).toBe(search);
 });
 
 it('retains a refreshed collection with PHP empty-array options', async () => {
