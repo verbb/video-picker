@@ -103,9 +103,14 @@ class SourcesController extends Controller
             PluginHelper::registerSourceConnectAssets();
         }
 
+        // After a refused save, the form can have a connection that isn't saved, and Connect only uses the saved one.
+        $savedSource = $source->id ? $sourcesService->getSourceById($source->id) : null;
+        $connectionUnsaved = $savedSource && SourceSecurity::connectionDiffers($source, $savedSource);
+
         return $this->renderTemplate('video-picker/sources/_edit', [
             'title' => $title,
             'source' => $source,
+            'connectionUnsaved' => $connectionUnsaved,
             'sourceOptions' => $sourceOptions,
             'sourceInstances' => $sourceInstances,
             'sourceTypes' => $allSourceTypes,

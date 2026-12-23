@@ -2,6 +2,7 @@
 namespace verbb\videopicker\helpers;
 
 use verbb\videopicker\base\CredentialSourceInterface;
+use verbb\videopicker\base\OAuthSource;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\VideoPicker;
 
@@ -130,6 +131,38 @@ class SourceSecurity
         }
 
         return $settings;
+    }
+
+    /**
+     * Whether a source connects differently from the saved one, because its provider, handle, credentials or
+     * redirect URI differ.
+     */
+    public static function connectionDiffers(SourceInterface $source, SourceInterface $savedSource): bool
+    {
+        if (get_class($source) !== get_class($savedSource) || $source->handle !== $savedSource->handle) {
+            return true;
+        }
+
+        // Settings that aren't credentials can change the address the provider sends people back to.
+        if ($source instanceof OAuthSource && $source->getRedirectUri() !== $savedSource->getRedirectUri()) {
+            return true;
+        }
+
+        $settings = $source->getSettings();
+        $savedSettings = $savedSource->getSettings();
+        $credentialAttributes = $source instanceof CredentialSourceInterface ? $source->getCredentialAttributes() : [];
+
+        // Config overrides are the same for both, but aren't applied to a posted source whose form had no settings.
+        $overrides = VideoPicker::$plugin->getSources()->getSourceOverrides((string)$source->handle);
+
+        // Unclassified providers list every setting as a credential, but Available Fields never affects the connection.
+        foreach (array_diff($credentialAttributes, ['fields'], array_keys($overrides)) as $attribute) {
+            if (self::_valuesDiffer($settings[$attribute] ?? null, $savedSettings[$attribute] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 

@@ -52,6 +52,7 @@
 - Fixed the Video Picker field not being translated when it’s read-only, such as on an entry revision.
 - Fixed connecting a YouTube or Vimeo source signing you out of the control panel when `sameSiteCookieValue` is set to `Strict`.
 - Fixed the YouTube and Vimeo Redirect URI on multi-site installs using headless mode or an empty `cpTrigger` including a `site` parameter that changed with the user’s site permissions and the site selected in the control panel. If you registered a Redirect URI ending in `site=…` with Google or Vimeo, update it to the **Redirect URI** now shown on the source before reconnecting.
+- Fixed Connect and Disconnect on a source’s edit page using the saved details, or another source’s, after a save was refused. The page now asks for the source to be saved first.
 - Fixed the Connect button on Dailymotion sources showing “Unable to connect to the provider.” instead of Dailymotion’s error when the API Key or API Secret was wrong and Dev Mode was off.
 - Fixed a server error when a user who can manage sources but not their credentials changed a source’s provider. They now see why the save was refused.
 - Fixed a server error when a source’s `config/video-picker.php` settings were for a different provider, such as after changing a YouTube source to Wistia. Settings the provider doesn’t have are now ignored.

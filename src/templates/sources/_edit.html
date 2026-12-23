@@ -173,7 +173,13 @@
     </div>
 
     {% if source.id and source.supportsConnection() and canManageSourceCredentials %}
-        {% if source.supportsOAuthConnection() %}
+        {% if connectionUnsaved %}
+            <div class="field lightswitch-field pk-connect-field">
+                <div class="heading">
+                    <span class="warning with-icon">{{ 'Save this source to connect.' | t('video-picker') }}</span>
+                </div>
+            </div>
+        {% elseif source.supportsOAuthConnection() %}
             <div class="field lightswitch-field pk-connect-field">
                 <pk-connect-oauth
                     {% if source.isConnected() %}connected{% endif %}
