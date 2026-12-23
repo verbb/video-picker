@@ -122,5 +122,6 @@ it('notices a save that clearing a source’s cache lost', function(string $look
     ($this->expectLostSave)('tag', match ($lookup) {
         'an expired video' => fn() => (new Videos())->getVideoByUrl($this->url),
         'Refresh' => fn() => (new Videos())->getVideoByUrl($this->url, true),
+        'a video the field refuses' => fn() => (new Videos())->recheckVideo($video, $this->field),
     });
-})->with(['an expired video', 'Refresh']);
+})->with(['an expired video', 'Refresh', 'a video the field refuses']);

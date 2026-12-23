@@ -320,6 +320,13 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
             return;
         }
 
+        $checkedVideo = $this->recheckRefusedVideo($video);
+
+        if ($checkedVideo !== $video) {
+            $video = $checkedVideo;
+            $element->setFieldValue($this->handle, $video);
+        }
+
         if ($reason = $this->selectionPolicyError($video)) {
             $video->addError('url', $reason);
         }
@@ -536,6 +543,24 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         }
 
         return null;
+    }
+
+    /**
+     * When this field's rules refuse a video, ask the provider again and return what it has now. Browse videos checks
+     * the provider's own list, so a saved copy from before the video was fixed would refuse one it has just offered.
+     * Only call this for someone selecting or saving a video, never for reading one.
+     */
+    public function recheckRefusedVideo(Video $video): Video
+    {
+        // A refusal may already be on the video as an error, which `selectionPolicyError()` leaves alone.
+        $refused = clone $video;
+        $refused->clearErrors();
+
+        if (!$video->id || !$this->selectionPolicyError($refused)) {
+            return $video;
+        }
+
+        return VideoPicker::$plugin->getVideos()->recheckVideo($video, $this) ?? $video;
     }
 
     /** Filter and sort Video models for explorer pages, best-effort on the current page. */

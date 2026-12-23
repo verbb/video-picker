@@ -122,6 +122,11 @@ class VideosController extends Controller
             return $this->asJson(['error' => Craft::t('video-picker', 'Unable to find the video.')]);
         }
 
+        // A refresh has already asked the provider.
+        if (!$refresh) {
+            $video = $field->recheckRefusedVideo($video);
+        }
+
         // Provider failures used to return a Video with model errors as HTTP 200.
         if ($video->hasErrors()) {
             $message = $video->getFirstError('url')

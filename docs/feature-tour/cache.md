@@ -16,6 +16,8 @@ Private videos use the same copy when every enabled Source for that provider is 
 
 Use **Refresh** on the field after changing a selected video's title or thumbnail, or clear its URL from **Utilities → Video Picker**. The same URL shares cached metadata across fields, so refreshing it can update other entries that use that video.
 
+When a field refuses a video as private, too short or too long, Video Picker asks the provider again each time an editor adds its URL or saves the entry. Once the video meets the field’s rules at the provider, add it or save again.
+
 ## Embed Helpers
 
 Generic URL embeds have a separate cache. After changing the remote page or fixing a rejected URL, clear the URL from **Utilities → Video Picker**, or allow its cached result to expire, before checking again. Failed discovery is cached briefly to avoid repeated requests for the same unavailable URL.

@@ -59,6 +59,9 @@ class Videos extends Component
         'width',
     ];
 
+    /** Seconds before a refused video is looked up again, so one that was only just fetched isn't fetched twice. */
+    private const RECHECK_DELAY = 10;
+
     /** Soft backoff after a failed revalidate so CP loads don’t hammer the API. */
     private const REVALIDATE_BACKOFF = 'PT15M';
 
@@ -80,6 +83,15 @@ class Videos extends Component
 
     /** Request-local results of the player host check, which looks the host up in DNS. */
     private array $_allowedPlayerHosts = [];
+
+    /** Request-local results of looking refused videos up again, as an element is validated once for each site. */
+    private array $_recheckedVideos = [];
+
+    /** Snapshots this request couldn't refresh, by the sources it asked, so it doesn't ask the same ones again. */
+    private array $_failedRevalidations = [];
+
+    /** URLs of videos this request has fetched, which can be longer ago than `RECHECK_DELAY` with a slow provider. */
+    private array $_fetchedUrls = [];
 
 
     // Public Methods
@@ -306,6 +318,7 @@ class Videos extends Component
                 }
 
                 $this->_markRevalidateFailure($record, $status, $error);
+                $this->_failedRevalidations[$this->_privateBackoffKey($record, $revalidateSources)] = true;
 
                 $video->cacheStatus = $status;
                 $video->cacheError = $error;
@@ -409,6 +422,71 @@ class Videos extends Component
                 throw $e;
             }
         }
+    }
+
+    /**
+     * Look up a video again that a field's rules refuse, as its snapshot can be older than the change that makes it
+     * allowed. Returns null when there's nothing newer to go by. The field still has to check the result.
+     */
+    public function recheckVideo(Video $video, VideoPickerField $field): ?Video
+    {
+        $memoKey = $video->url . "\0" . $field->id;
+
+        if (array_key_exists($memoKey, $this->_recheckedVideos)) {
+            return $this->_recheckedVideos[$memoKey];
+        }
+
+        $this->_recheckedVideos[$memoKey] = null;
+
+        if (!$video->url || $video->generic) {
+            return null;
+        }
+
+        // Only ask the sources this field could look the video up with in the first place.
+        $sources = $this->_compatibleSourcesForUrl(VideoPicker::$plugin->getSources()->getSourcesForField($field), $video->url);
+        $record = $sources
+            ? $this->_findRecordByUrl($video->url) ?? $this->_findAliasRecord($video->url, $sources)
+            : null;
+        $fetchedAt = $record ? DateTimeHelper::toDateTime($record->fetchedAt) : false;
+
+        if (!$fetchedAt) {
+            return null;
+        }
+
+        // The provider has only just been asked, which can be for another field, after this one read its value. Reading
+        // the snapshot again also checks that this field can use it, if the video is private.
+        if (isset($this->_fetchedUrls[$record->videoUrl]) || $fetchedAt->getTimestamp() > time() - self::RECHECK_DELAY) {
+            $saved = $this->getVideoByUrl($video->url, false, $field);
+
+            return $this->_recheckedVideos[$memoKey] = $saved && !$saved->hasErrors() ? $saved : null;
+        }
+
+        // An expired snapshot is looked up when the video is read. If that failed, asking the same sources again would
+        // double the wait. Another field's sources can fail where this field's find the video, so those don't count.
+        $failureKey = $this->_privateBackoffKey($record, $sources);
+
+        if (isset($this->_failedRevalidations[$failureKey])) {
+            return null;
+        }
+
+        foreach ($sources as $source) {
+            $source->clearLocalCache();
+        }
+
+        $fresh = $this->_fetchLiveVideo($video->url, $sources);
+
+        // The video stays refused, so leave the snapshot and its expiry alone. Other fields can still be using it.
+        if (!$fresh || $fresh->hasErrors()) {
+            $this->_failedRevalidations[$failureKey] = true;
+
+            return null;
+        }
+
+        $this->saveVideo($fresh);
+        $fresh->sourceHandle = $this->_preferredSourceHandle($sources, $fresh->sourceHandle);
+        $fresh->cacheStatus = self::CACHE_OK;
+
+        return $this->_recheckedVideos[$memoKey] = $fresh;
     }
 
     /**
@@ -944,6 +1022,8 @@ class Videos extends Component
 
                     continue;
                 }
+
+                $this->_fetchedUrls[(string)$video->url] = true;
 
                 return $video;
             }
