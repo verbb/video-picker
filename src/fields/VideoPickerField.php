@@ -154,18 +154,27 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
 
         // Read the thumbnail directly. Building embed markup here would fetch remote
         // pages for generic embeds on every element index row.
-        $thumbUrl = $value->getThumbnail() ?? '';
+        $thumbUrl = $this->_thumbUrlCovering($value, $size) ?? '';
 
         if (!$thumbUrl) {
             return '';
+        }
+
+        // Offer a stored size for the one Craft shows and for its 2x, as Craft's own thumbnails do.
+        // YouTube and Vimeo store several sizes, so a 30px chip no longer loads a 640px image.
+        // Videos with one thumbnail get the same URL for both, so they keep a single candidate.
+        $srcset = [sprintf('%s %sw', $thumbUrl, $size)];
+        $thumbUrl2x = $this->_thumbUrlCovering($value, $size * 2);
+
+        if ($thumbUrl2x && $thumbUrl2x !== $thumbUrl) {
+            $srcset[] = sprintf('%s %sw', $thumbUrl2x, $size * 2);
         }
 
         return Html::tag('div', '', [
             'class' => 'thumb',
             'data' => [
                 'sizes' => sprintf('calc(%srem/16)', $size),
-                // Single candidate — we only have one thumbnail URL (was emitting an empty 2x).
-                'srcset' => sprintf('%s %sw', $thumbUrl, $size),
+                'srcset' => implode(', ', $srcset),
             ],
         ]);
     }
@@ -606,6 +615,27 @@ class VideoPickerField extends Field implements ThumbableFieldInterface, Preview
         $video->embedDefaults = $this->getEmbedIntentDefaults();
 
         return $video;
+    }
+
+    /**
+     * The smallest stored thumbnail at least `$width` wide. Craft's thumbnail styles cap the image but never
+     * stretch it, so a narrower one would underfill the box. Without one, it's the closest, as `getThumbnail()` picks.
+     */
+    private function _thumbUrlCovering(Video $video, int $width): ?string
+    {
+        $coveringUrl = null;
+        $coveringWidth = PHP_INT_MAX;
+
+        foreach ($video->thumbnails as $thumbnail) {
+            $thumbnailWidth = isset($thumbnail['width']) ? (int)$thumbnail['width'] : null;
+
+            if (!empty($thumbnail['url']) && $thumbnailWidth !== null && $thumbnailWidth >= $width && $thumbnailWidth < $coveringWidth) {
+                $coveringUrl = $thumbnail['url'];
+                $coveringWidth = $thumbnailWidth;
+            }
+        }
+
+        return $coveringUrl ?? $video->getThumbnail($width);
     }
 
     /**
