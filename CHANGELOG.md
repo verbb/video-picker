@@ -47,6 +47,7 @@
 - Fixed keyboard focus being lost after pressing Refresh or Remove on the selected video in a Video Picker field.
 - Fixed keyboard focus being lost after pressing Load More in the video explorer.
 - Fixed keyboard focus being lost after choosing a collection or switching source in the video explorer.
+- Fixed keyboard focus being lost after closing a preview in Browse videos when more videos or search results had loaded behind it.
 - Fixed the Left and Right arrow keys moving the wrong way in the video explorer for control panel languages written right to left.
 - Fixed the video explorer not showing which video is selected or focused when Windows high contrast mode is on.
 - Fixed the author on a Video Picker field’s selected video linking to the current page when the provider gives no author URL, and stray separators beside missing details.

@@ -754,14 +754,14 @@ export class VideoPickerInput {
                 this.syncPreview();
             },
             // Show Preview off also turns off previews in the explorer, so don't offer them there.
-            onPlay: this.enablePreview ? (video) => this.openPreview(video) : undefined,
+            onPlay: this.enablePreview ? (video, onClosed) => this.openPreview(video, onClosed) : undefined,
             onClosed: () => {
                 this.explorerOpen = false;
             },
         }).open();
     }
 
-    private openPreview(video: VideoData): void {
+    private openPreview(video: VideoData, onClosed?: () => void): void {
         if (this.previewOpen || !this.enablePreview) {
             return;
         }
@@ -773,6 +773,7 @@ export class VideoPickerInput {
             video,
             onClosed: () => {
                 this.previewOpen = false;
+                onClosed?.();
             },
         }).open();
     }

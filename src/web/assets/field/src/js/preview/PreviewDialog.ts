@@ -97,6 +97,7 @@ export class PreviewDialog {
 
         this.closed = true;
         this.removeUiLayer?.();
+        // Before `onClosed`, because the explorer checks where focus went in a timeout of its own, after this one.
         window.setTimeout(() => this.dialog.remove(), 0);
         this.onClosed();
     }

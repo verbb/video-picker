@@ -37,8 +37,8 @@ export type ExplorerDialogOptions = {
     allowSearch?: boolean;
     video?: VideoData | null;
     onSelect: (video: VideoData) => void;
-    /** Left out when the field has Show Preview off. */
-    onPlay?: (video: VideoData) => void;
+    /** Left out when the field has Show Preview off. Call `onClosed` once the preview closes. */
+    onPlay?: (video: VideoData, onClosed: () => void) => void;
     onClosed: () => void;
 };
 
@@ -1012,6 +1012,31 @@ export class ExplorerDialog {
         );
     }
 
+    /**
+     * The videos can be rebuilt while a preview is open, which removes the card it would give focus back to. Use the
+     * video's new card, or the search box or Refresh when the video isn't listed any more.
+     */
+    private restorePreviewFocus(video: VideoData): void {
+        // Focus only leaves the preview in timeouts set as it closes: `pk-dialog` gives it back to a card that's still
+        // here, or removing the preview drops it on the body. Check after both.
+        window.setTimeout(() => {
+            if (document.activeElement !== document.body) {
+                return;
+            }
+
+            this.restoreVideoCardFocus(video.id != null ? String(video.id) : null);
+
+            if (document.activeElement === document.body) {
+                const search = this.bodyEl.querySelector<HTMLElement>('.vp-videos-search-wrapper pk-input');
+
+                (search ?? this.footerRefresh).focus();
+            } else {
+                // New results start at the top, which can leave the card out of view.
+                document.activeElement?.scrollIntoView({ block: 'nearest' });
+            }
+        }, 0);
+    }
+
     /** Prefer the focused card; fall back to the current selection (Load More / spinner). */
     private captureFocusedVideoId(): string | null {
         const active = document.activeElement;
@@ -1170,6 +1195,8 @@ export class ExplorerDialog {
     }
 
     private renderVideoResults(main: HTMLElement): void {
+        const { onPlay } = this.options;
+
         for (const child of Array.from(main.children)) {
             if (!child.classList.contains('vp-videos-search-wrapper')) {
                 child.remove();
@@ -1192,7 +1219,7 @@ export class ExplorerDialog {
                         this.currentVideo = video;
                         this.commitSelect();
                     },
-                    onPlay: this.options.onPlay,
+                    onPlay: onPlay && ((video) => onPlay(video, () => this.restorePreviewFocus(video))),
                 }, {
                     sourceName: this.currentSource?.name,
                     collectionName: this.currentCollection?.name,

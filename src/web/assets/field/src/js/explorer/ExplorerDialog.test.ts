@@ -1,5 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { ExplorerDialog } from './ExplorerDialog.js';
+import { createVideoGrid } from '../video/VideoCard.js';
+
+vi.mock('../video/VideoCard.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../video/VideoCard.js')>();
+    return { ...actual, createVideoGrid: vi.fn(actual.createVideoGrid) };
+});
 
 function deferred() {
     let resolve!: (value: unknown) => void;
@@ -393,6 +399,60 @@ it('refreshes the displayed search in the selected collection', async () => {
     expect(Craft.sendActionRequest).toHaveBeenLastCalledWith('POST', 'video-picker/videos/get-videos', {
         data: { source: 'first', method: 'search', options: { q: 'matching video' }, fieldId: undefined },
     });
+});
+
+/** Render the videos and return what the grid was given to call for Play. */
+function renderedPlay(dialog: any) {
+    const body = { name: 'body' };
+    const element = () => ({ setAttribute: vi.fn(), append: vi.fn(), appendChild: vi.fn(), addEventListener: vi.fn() });
+    vi.stubGlobal('document', { body, activeElement: body, createElement: element });
+    Object.assign(Craft, { t: (_category: string, message: string) => message });
+    dialog.renderVideoResults({ children: [], appendChild: vi.fn() });
+    return vi.mocked(createVideoGrid).mock.lastCall![2].onPlay;
+}
+
+it.each([
+    { state: 'more videos loaded', card: true, search: true, focused: 'card' },
+    { state: 'a search replaced the card', card: false, search: true, focused: 'search' },
+    { state: 'an error replaced the videos and there is no search box', card: false, search: false, focused: 'refresh' },
+    { state: 'nothing changed and the preview gave focus back', card: true, search: true, returned: true, focused: 'opener' },
+])('keeps focus in the explorer after a preview closes when $state', async ({ card, search, returned, focused }) => {
+    const { dialog } = fixture();
+    const control = (name: string): any => {
+        const el = { name, focus: () => { (document as any).activeElement = el; }, scrollIntoView: vi.fn() };
+        return el;
+    };
+    vi.stubGlobal('window', { setTimeout });
+    vi.stubGlobal('CSS', { escape: (value: string) => value });
+    let closePreview: (() => void) | undefined;
+    delete dialog.restoreVideoCardFocus;
+    dialog.options.onPlay = (_video: unknown, onClosed?: () => void) => { closePreview = onClosed; };
+    renderedPlay(dialog)!({ id: 'one' } as any);
+    // The videos were rebuilt while the preview was open, so these aren't the controls it opened from.
+    dialog.footerRefresh = control('refresh');
+    dialog.bodyEl = { querySelectorAll: () => [], querySelector: (selector: string) => {
+        if (selector.includes('data-video-id="one"')) return card ? control('card') : null;
+        if (selector.includes('pk-input')) return search ? control('search') : null;
+        return null;
+    } };
+    // The preview still has focus when it reports that it closed. It goes back to the opener, or to the body as the
+    // preview is removed, in a timeout set just before that.
+    control('preview').focus();
+    setTimeout(() => {
+        if (returned) control('opener').focus();
+        else (document as any).activeElement = document.body;
+    }, 0);
+    closePreview?.();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const active = document.activeElement as any;
+    expect(active.name).toBe(focused);
+    // Only a new card can be out of view.
+    expect(active.scrollIntoView?.mock.calls).toEqual(focused === 'card' ? [[{ block: 'nearest' }]] : []);
+});
+
+it('offers no Play in the grid when the field has previews off', () => {
+    const { dialog } = fixture();
+    expect(renderedPlay(dialog)).toBeUndefined();
 });
 
 it('clears obsolete results and selection when refreshed sources are no longer available', async () => {

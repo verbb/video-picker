@@ -8,6 +8,13 @@ vi.mock('../explorer/ExplorerDialog.js', () => ({
         open() {}
     },
 }));
+const preview = vi.hoisted(() => ({ options: null as any }));
+vi.mock('../preview/PreviewDialog.js', () => ({
+    PreviewDialog: class {
+        constructor(options: unknown) { preview.options = options; }
+        open() {}
+    },
+}));
 vi.mock('../video/VideoCard.js', () => ({ createVideoThumb: () => ({ className: 'vp-thumb' }) }));
 
 function fixture() {
@@ -170,6 +177,18 @@ it.each([true, false])('offers explorer previews only when the field shows previ
     input.enablePreview = showPreview;
     input.openExplorer();
     expect(typeof explorer.options.onPlay).toBe(showPreview ? 'function' : 'undefined');
+});
+
+it('tells the explorer when a preview it opened closes', () => {
+    const { input } = fixture();
+    input.enablePreview = true;
+    input.openExplorer();
+    const onClosed = vi.fn();
+    explorer.options.onPlay({ id: 'one' }, onClosed);
+    expect(input.previewOpen).toBe(true);
+    preview.options.onClosed();
+    expect(input.previewOpen).toBe(false);
+    expect(onClosed).toHaveBeenCalledOnce();
 });
 
 it.each([
