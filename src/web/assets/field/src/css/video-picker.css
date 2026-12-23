@@ -562,6 +562,19 @@
     transition: box-shadow 0.2s ease;
 }
 
+/* Forced colours (Windows contrast themes) drop every box-shadow, and the ring with it, so draw outlines instead.
+   Focus gets its own, as the focused card isn't always the selected one. */
+@media (forced-colors: active) {
+    .vp-video-card .vp-video-thumb.is-selected {
+        outline: 3px solid Highlight;
+    }
+
+    .vp-video-card:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 5px;
+    }
+}
+
 .vp-video-thumb-image-container {
     position: relative;
     aspect-ratio: 16 / 9;

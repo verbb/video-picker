@@ -27,6 +27,7 @@
 - Fixed keyboard focus being lost after pressing Load More in the video explorer.
 - Fixed keyboard focus being lost after choosing a collection or switching source in the video explorer.
 - Fixed the Left and Right arrow keys moving the wrong way in the video explorer for control panel languages written right to left.
+- Fixed the video explorer not showing which video is selected or focused when Windows high contrast mode is on.
 - Fixed Video Picker fields showing “1 plays” for a video with one play, “1000K plays” just below a million, and a full stop in shortened play counts for locales that use a decimal comma.
 - Fixed element index, relation field and card thumbnails from Video Picker fields always loading YouTube and Vimeo’s 640px image, instead of the smallest stored size that fills the thumbnail.
 - Fixed section and collection names in the video explorer not being translated.
