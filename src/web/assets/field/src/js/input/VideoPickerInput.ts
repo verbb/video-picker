@@ -77,6 +77,9 @@ export class VideoPickerInput {
     /** SSR native control Craft serializes / posts (name = inputName). */
     private valueInput!: HTMLInputElement;
     private previewHost!: HTMLElement;
+    private browseButton: HTMLElement | null = null;
+    /** The preview card's Refresh, which is rebuilt with the card. */
+    private refreshButton: HTMLElement | null = null;
     private explorerOpen = false;
     private previewOpen = false;
     /** Debounced get-video — only runs for complete provider URLs (D05). */
@@ -180,6 +183,7 @@ export class VideoPickerInput {
                 event.preventDefault();
                 this.openExplorer();
             });
+            this.browseButton = browse;
             urlRow.appendChild(browse);
             urlRow.classList.add('has-browse');
         }
@@ -423,6 +427,7 @@ export class VideoPickerInput {
 
     private syncPreview(): void {
         this.previewHost.replaceChildren();
+        this.refreshButton = null;
         this.syncBusyState();
 
         const errors = this.collectErrors();
@@ -580,7 +585,8 @@ export class VideoPickerInput {
         const refresh = this.iconButton('vp-refresh', Craft.t('video-picker', 'Refresh'));
         refresh.addEventListener('click', (event) => {
             event.preventDefault();
-            this.fetchVideo(true);
+            // The lookup replaces the card and this button with it, so give focus back once the card is rebuilt.
+            this.fetchVideo(true, document.activeElement === refresh);
         });
 
         buttons.append(open);
@@ -590,6 +596,7 @@ export class VideoPickerInput {
             // Refresh looks the video up again, which needs Explore videos.
             if (this.allowLookup) {
                 buttons.append(refresh);
+                this.refreshButton = refresh;
             }
 
             buttons.append(this.createRemoveButton());
@@ -644,10 +651,41 @@ export class VideoPickerInput {
         const remove = this.iconButton('vp-remove', Craft.t('video-picker', 'Remove'));
         remove.addEventListener('click', (event) => {
             event.preventDefault();
+            const hadFocus = document.activeElement === remove;
             this.removeVideo();
+
+            // Removing the video removes this button too, so keep keyboard focus in the field.
+            if (hadFocus) {
+                this.focusControl(this.fieldStartControl());
+            }
         });
 
         return remove;
+    }
+
+    /** The URL box, or Browse videos… when the field only browses. */
+    private fieldStartControl(): HTMLElement | null {
+        return this.allowUrlInput && !this.readOnly ? this.urlInput : this.browseButton;
+    }
+
+    /**
+     * Focus a control after the preview was rebuilt under the focused one. Plugin Kit controls render after they
+     * connect, so wait for that, and leave focus alone if the editor has moved on meanwhile.
+     */
+    private focusControl(control: HTMLElement | null, options: FocusOptions = {}): void {
+        if (!control) {
+            return;
+        }
+
+        const rendered = (control as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete;
+
+        void Promise.resolve(rendered).then(() => {
+            const active = document.activeElement;
+
+            if (control.isConnected && (!active || active === document.body)) {
+                control.focus(options);
+            }
+        });
     }
 
     private removeVideo(): void {
@@ -722,7 +760,7 @@ export class VideoPickerInput {
         }).open();
     }
 
-    private fetchVideo(refresh = false): void {
+    private fetchVideo(refresh = false, keepFocus = false): void {
         // Without Explore videos the request is refused. A pasted URL still resolves on save.
         if (!this.allowLookup) {
             return;
@@ -787,6 +825,12 @@ export class VideoPickerInput {
 
                 this.loadingVideo = false;
                 this.syncPreview();
+
+                // Refresh had focus. Return it to the new card's Refresh, or to the field when no card came back.
+                if (keepFocus) {
+                    // The editor may have scrolled on during a slow lookup, so don't pull the page back to the field.
+                    this.focusControl(this.refreshButton ?? this.fieldStartControl(), { preventScroll: true });
+                }
             });
     }
 

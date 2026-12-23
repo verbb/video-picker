@@ -165,6 +165,72 @@ it.each([
     expect(input.valueInput.dispatchEvent).toHaveBeenCalled();
 });
 
+// A document whose focus falls back to the body when the focused control is removed, as in a browser.
+function focusDocument(focused: unknown) {
+    const doc = { body: { tagName: 'BODY' }, activeElement: focused as unknown };
+    vi.stubGlobal('document', doc);
+    return doc;
+}
+
+it('returns focus to Refresh on the rebuilt card after a keyboard refresh', async () => {
+    const { input, requests } = fixture();
+    const oldRefresh = { focus: vi.fn() };
+    const newRefresh = { focus: vi.fn(), isConnected: true };
+    const doc = focusDocument(oldRefresh);
+    input.syncPreview.mockImplementation(() => {
+        doc.activeElement = doc.body;
+        input.refreshButton = input.loadingVideo ? null : newRefresh;
+    });
+    input.fetchVideo(true, true);
+    requests[0].resolve({ data: { url: input.videoUrl, title: 'Refreshed' } });
+    await settle();
+    // Without scrolling, as the editor may have scrolled on during the lookup.
+    expect(newRefresh.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+});
+
+it('moves focus to the URL box when a refresh brings no card back', async () => {
+    const { input, requests } = fixture();
+    const doc = focusDocument({});
+    Object.assign(input, { allowUrlInput: true, readOnly: false, refreshButton: null });
+    input.urlInput = { value: input.videoUrl, focus: vi.fn(), isConnected: true };
+    input.syncPreview.mockImplementation(() => { doc.activeElement = doc.body; });
+    input.fetchVideo(true, true);
+    requests[0].resolve({ data: { error: 'Unavailable' } });
+    await settle();
+    expect(input.urlInput.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+});
+
+it('leaves focus alone after a refresh when the editor has moved on', async () => {
+    const { input, requests } = fixture();
+    const newRefresh = { focus: vi.fn(), isConnected: true };
+    focusDocument({ tagName: 'INPUT' });
+    input.syncPreview.mockImplementation(() => { input.refreshButton = newRefresh; });
+    input.fetchVideo(true, true);
+    requests[0].resolve({ data: { url: input.videoUrl, title: 'Refreshed' } });
+    await settle();
+    expect(newRefresh.focus).not.toHaveBeenCalled();
+});
+
+it.each([
+    { allowUrlInput: true, target: 'urlInput' },
+    { allowUrlInput: false, target: 'browseButton' },
+])('keeps focus in the field after removing the video with the keyboard (URL input: $allowUrlInput)', async ({ allowUrlInput, target }) => {
+    const { input } = fixture();
+    const remove = { addEventListener: vi.fn() };
+    const doc = focusDocument(remove);
+    Object.assign(input, { allowUrlInput, readOnly: false, iconButton: () => remove });
+    input.urlInput = { value: input.videoUrl, focus: vi.fn(), isConnected: true };
+    input.browseButton = { focus: vi.fn(), isConnected: true };
+    input.syncPreview.mockImplementation(() => { doc.activeElement = doc.body; });
+    input.createRemoveButton();
+    const [, onClick] = remove.addEventListener.mock.calls[0];
+    onClick({ preventDefault: vi.fn() });
+    await settle();
+    expect(input.valueInput.value).toBe('');
+    // Removing is immediate, so this one may scroll the control into view.
+    expect(input[target].focus).toHaveBeenCalledExactlyOnceWith({});
+});
+
 it('sends no lookup request when the user cannot explore videos', () => {
     const { input } = fixture();
     input.allowLookup = false;
