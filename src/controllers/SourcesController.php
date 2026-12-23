@@ -5,6 +5,7 @@ use verbb\videopicker\VideoPicker;
 use verbb\videopicker\helpers\Plugin as PluginHelper;
 use verbb\videopicker\helpers\SourceSecurity;
 use verbb\videopicker\base\CredentialSourceInterface;
+use verbb\videopicker\base\OAuthSource;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
@@ -207,7 +208,11 @@ class SourcesController extends Controller
 
         $responseSource->id = $sourceToSave->id;
 
-        return $this->asModelSuccess($responseSource, Craft::t('video-picker', 'Source saved.'), 'source');
+        $message = $this->_clientChanged($sourceToSave, $oldSource)
+            ? Craft::t('video-picker', 'Source saved. Its client ID changed, so disconnect the source and connect it again.')
+            : Craft::t('video-picker', 'Source saved.');
+
+        return $this->asModelSuccess($responseSource, $message, 'source');
     }
 
     public function actionCheckConnection(): Response
@@ -358,6 +363,20 @@ class SourcesController extends Controller
         }
 
         return SourceSecurity::validateDelegatedChange($source, $original);
+    }
+
+    /**
+     * Whether a connected source now uses a different OAuth app. Its token belongs to the previous one, and is kept so
+     * its videos stay on the site, but the provider refuses to renew it. Replacing only the secret doesn't affect it.
+     */
+    private function _clientChanged(SourceInterface $source, ?SourceInterface $original): bool
+    {
+        return $source instanceof OAuthSource
+            && $original instanceof OAuthSource
+            && $source->isConnected()
+            && $original->getClientId()
+            && $source->getClientId()
+            && $source->getClientId() !== $original->getClientId();
     }
 
     /**
