@@ -1132,7 +1132,15 @@ class Videos extends Component
         // the URL they land on, so that source's field restrictions still apply. The result
         // is cached under the source's own URL, which is also what the field stores.
         if ($sourceUrl !== null) {
-            return $this->getVideoByUrl($sourceUrl, $clearCache, $field) ?? $fresh;
+            $video = $this->getVideoByUrl($sourceUrl, $clearCache, $field);
+
+            // A generic copy saved before a source handled the URL would make every later read skip the cached page
+            // lookup to refresh it. Remove it once the source has supplied the video, so a failed lookup keeps it (DATA-04).
+            if ($previous && $video && !$video->hasErrors()) {
+                $record->delete();
+            }
+
+            return $video ?? $fresh;
         }
 
         if (!$fresh->hasErrors()) {
