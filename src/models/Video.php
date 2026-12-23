@@ -61,6 +61,18 @@ class Video extends Model
     // Public Methods
     // =========================================================================
 
+    /**
+     * Templates get a clone of a field's value, and Yii clears a cloned model's errors. Keep them for a video that
+     * couldn't be loaded, which has no ID, so `hasErrors()` works. One that the field's limits refuse still plays.
+     */
+    public function __clone()
+    {
+        $errors = $this->id || $this->generic ? [] : $this->getErrors();
+
+        parent::__clone();
+        $this->addErrors($errors);
+    }
+
     public function fields(): array
     {
         $fields = parent::fields();
