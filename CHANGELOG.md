@@ -7,6 +7,7 @@
 - Fixed YouTube and Vimeo URLs with capital letters in the host, such as `https://www.YouTube.com/watch?v=…` or `Vimeo.com/…`, not resolving through their source, which made `craft.videoPicker.getVideoByUrl()` return `null` and Video Picker fields fall back to a generic lookup.
 - Fixed **Clear Source Cache** in **Utilities → Video Picker** showing a “Request missing required body param” error when no sources exist.
 - Fixed element index, relation field and card thumbnails from Video Picker fields always loading YouTube and Vimeo’s 640px image, instead of the smallest stored size that fills the thumbnail.
+- Fixed the Videos Per Page and cache duration plugin settings saving a different number when a value was entered with a comma, such as “86,400” saving as 86.
 
 ## 2.3.0 - 2026-12-19
 
