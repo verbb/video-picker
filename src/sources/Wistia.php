@@ -305,7 +305,6 @@ class Wistia extends CredentialsSource
         $video->url = $data['url'] ?? ('https://home.wistia.com/medias/' . $video->id);
         $video->duration = isset($data['duration']) ? (int)round((float)$data['duration']) : null;
         $video->date = isset($data['created']) ? new DateTime($data['created']) : null;
-        $video->plays = $data['stats']['play_count'] ?? null;
         [$video->width, $video->height] = $this->_dimensions($data);
         $video->private = !empty($data['password_protected']);
 
