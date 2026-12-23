@@ -61,6 +61,12 @@ class SourcesController extends Controller
                     throw new NotFoundHttpException('Source not found');
                 }
             }
+        } elseif ($source->id && ($storedSource = $sourcesService->getSourceById($source->id))) {
+            // A refused save comes back here as the posted source, which only has what's on the form. Show the stored
+            // dates and connection status with it. The status only counts while the credentials still match.
+            $source->cache = $storedSource->cache;
+            $source->dateCreated = $storedSource->dateCreated;
+            $source->dateUpdated = $storedSource->dateUpdated;
         }
 
         $allSourceTypes = $sourcesService->getAllSourceTypes();
