@@ -485,7 +485,7 @@ a.vp-single-video-meta-author:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* Craft mobile / narrow CP — fill the viewport and stack explorer chrome so the
+/* Craft mobile / narrow CP — fill the viewport, and stack explorer chrome (below) so the
  * fixed 14rem sidebar does not force horizontal overflow inside the fitted dialog. */
 @media (max-width: 767px) {
     .vp-explorer-dialog,
@@ -503,6 +503,14 @@ a.vp-single-video-meta-author:hover {
         min-height: 0;
     }
 
+    .vp-video-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Stacking needs height. On a phone held sideways, or a laptop zoomed in, the list would leave no room for the
+ * videos, so it stays beside them. */
+@media (max-width: 480px), (max-width: 767px) and (min-height: 600px) {
     .vp-explorer {
         flex-direction: column;
     }
@@ -513,10 +521,6 @@ a.vp-single-video-meta-author:hover {
         max-height: 11rem;
         border-right: none;
         border-bottom: 1px solid var(--pk-color-border, rgba(96, 125, 159, 0.25));
-    }
-
-    .vp-video-cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
