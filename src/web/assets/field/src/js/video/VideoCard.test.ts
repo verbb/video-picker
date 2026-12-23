@@ -77,6 +77,20 @@ it('names only the source when there is no collection', () => {
     expect(panel.children).toEqual(['Vimeo has no videos this field can use.']);
 });
 
+it.each([
+    { duration: '04:13', badge: '04:13' },
+    { duration: '∞', badge: '∞' },
+    { duration: '', badge: undefined },
+    { duration: null, badge: undefined },
+    { duration: undefined, badge: undefined },
+])('shows a duration badge only when the video has a duration ($duration)', ({ duration, badge }) => {
+    setup();
+    const card = createVideoCard({ id: 'abc', title: 'Video', duration }, false, handlers) as unknown as FakeElement;
+
+    expect(card.find('vp-video-thumb-duration')?.textContent).toBe(badge);
+    expect(card.find('vp-video-thumb-duration')?.attributes['aria-label']).toBe(badge && `Duration ${badge}`);
+});
+
 it.each([true, false])('offers the play control and P shortcut only with a play handler (%s)', (canPlay) => {
     setup();
     const onPlay = vi.fn();

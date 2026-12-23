@@ -73,14 +73,18 @@ export const createVideoThumb = (
         imageContainer.appendChild(image);
     }
 
-    const duration = document.createElement('div');
-    duration.className = 'vp-video-thumb-duration';
+    thumb.appendChild(imageContainer);
+
+    // Generic videos, and ones still processing, have no duration. The badge has its own background, so leave it out.
     if (video.duration) {
+        const duration = document.createElement('div');
+        duration.className = 'vp-video-thumb-duration';
         duration.textContent = video.duration;
         duration.setAttribute(
             'aria-label',
             Craft.t('video-picker', 'Duration {duration}', { duration: video.duration }),
         );
+        thumb.appendChild(duration);
     }
 
     // Real control (not a hover-only div) so pointer / AT / field-preview keyboard work.
@@ -106,8 +110,6 @@ export const createVideoThumb = (
         event.stopPropagation();
         options.onPlay?.();
     });
-
-    thumb.append(imageContainer, duration);
 
     if (options.onPlay) {
         thumb.appendChild(play);
