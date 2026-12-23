@@ -9,11 +9,20 @@ class FakeElement {
     className = '';
     textContent = '';
     dataset: Record<string, string> = {};
-    classList = { add: (name: string) => { this.className += ' ' + name; } };
+    classList = {
+        add: (name: string) => { this.className += ' ' + name; },
+        contains: (name: string) => this.className.split(' ').includes(name),
+        toggle: vi.fn(),
+    };
+    focus = vi.fn();
 
     constructor(readonly tagName: string) {}
 
     setAttribute(name: string, value: string) { this.attributes[name] = value; }
+    getAttribute(name: string) { return this.attributes[name] ?? null; }
+    querySelector(selector: string) { return this.find(selector.slice(1)) ?? null; }
+    // The grid only looks for its own cards.
+    querySelectorAll() { return this.children; }
     append(...nodes: (FakeElement | string)[]) { this.children.push(...nodes); }
     appendChild(node: FakeElement) { this.children.push(node); }
     addEventListener(type: string, listener: (event?: unknown) => void) { this.listeners[type] = listener; }
@@ -79,6 +88,28 @@ it.each([true, false])('offers the play control and P shortcut only with a play 
     expect(Boolean(card.find('vp-video-thumb-play'))).toBe(canPlay);
     expect(preventDefault).toHaveBeenCalledTimes(canPlay ? 1 : 0);
     expect(onPlay).toHaveBeenCalledTimes(canPlay ? 1 : 0);
+});
+
+// Four cards in two columns, with the second one focused.
+it.each([
+    { direction: 'ltr', key: 'ArrowRight', selected: 'three' },
+    { direction: 'ltr', key: 'ArrowLeft', selected: 'one' },
+    { direction: 'rtl', key: 'ArrowRight', selected: 'one' },
+    { direction: 'rtl', key: 'ArrowLeft', selected: 'three' },
+    { direction: 'rtl', key: 'ArrowDown', selected: 'four' },
+    { direction: 'rtl', key: 'Home', selected: 'one' },
+    { direction: 'rtl', key: 'End', selected: 'four' },
+])('moves to the card in the arrow’s direction ($direction, $key)', ({ direction, key, selected }) => {
+    setup();
+    vi.stubGlobal('HTMLElement', FakeElement);
+    vi.stubGlobal('getComputedStyle', () => ({ direction, gridTemplateColumns: '200px 200px' }));
+    const onSelect = vi.fn();
+    const videos = ['one', 'two', 'three', 'four'].map((id) => ({ id, title: id }));
+    const grid = createVideoGrid(videos, null, { ...handlers, onSelect }) as unknown as FakeElement;
+    const target = grid.children[1];
+    grid.listeners.keydown({ key, target, preventDefault: vi.fn() });
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(videos.find(({ id }) => id === selected));
 });
 
 it('does not sound final while the provider has more pages', () => {

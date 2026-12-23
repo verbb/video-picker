@@ -352,14 +352,17 @@ export const createVideoGrid = (
         }
 
         const cols = columnCount(grid);
+        // In a right-to-left control panel the next card is to the left.
+        const right = getComputedStyle(grid).direction === 'rtl' ? -1 : 1;
+        const clamp = (target: number): number => Math.min(list.length - 1, Math.max(0, target));
         let next = -1;
 
         switch (event.key) {
             case 'ArrowRight':
-                next = Math.min(list.length - 1, index + 1);
+                next = clamp(index + right);
                 break;
             case 'ArrowLeft':
-                next = Math.max(0, index - 1);
+                next = clamp(index - right);
                 break;
             case 'ArrowDown':
                 next = Math.min(list.length - 1, index + cols);
