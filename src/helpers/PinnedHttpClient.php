@@ -52,7 +52,10 @@ class PinnedHttpClient implements ClientInterface
             $status = $response->getStatusCode();
 
             if ($status < 300 || $status >= 400 || !$response->hasHeader('Location')) {
-                return $response;
+                // Embed reads the page's own URL from `Content-Location`, which its cURL client sets to the URL it
+                // landed on. Without it, Embed treats the URL as requested as the page's URL after a redirect. A
+                // server's own header is replaced, since it can be relative or name a URL that wasn't fetched.
+                return $response->withHeader('Content-Location', (string)$request->getUri());
             }
 
             if ($redirects >= $maxRedirects) {
