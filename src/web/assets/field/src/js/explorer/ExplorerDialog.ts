@@ -967,12 +967,18 @@ export class ExplorerDialog {
                 this.query = search.value ?? '';
                 this.debouncedSearch();
             });
+            // Capture Enter before pk-input stops it as an implicit form submit, and leave an Enter that confirms an IME
+            // suggestion alone, as the field's URL box does.
             search.addEventListener('keydown', (event: Event) => {
-                if ((event as KeyboardEvent).key === 'Enter') {
-                    event.preventDefault();
-                    this.search();
+                const { key, isComposing, keyCode } = event as KeyboardEvent;
+
+                if (key !== 'Enter' || isComposing || keyCode === 229) {
+                    return;
                 }
-            });
+
+                event.preventDefault();
+                this.search();
+            }, { capture: true });
 
             searchWrap.appendChild(search);
             main.appendChild(searchWrap);

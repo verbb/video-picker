@@ -317,12 +317,20 @@ export class VideoPickerInput {
             this.commitVideoFetch();
         });
 
+        // Listen while capturing. pk-input treats Enter as an implicit submit of its form and stops the event at its
+        // shadow input, so a bubbling listener never sees it in Craft's edit form or a slideout. Preventing the
+        // default first also tells pk-input not to request that submit.
         this.urlInput.addEventListener('keydown', (event: Event) => {
-            if ((event as KeyboardEvent).key === 'Enter') {
-                event.preventDefault();
-                this.commitVideoFetch();
+            const { key, isComposing, keyCode } = event as KeyboardEvent;
+
+            // Enter can also confirm an IME suggestion. Safari only marks that one with key code 229.
+            if (key !== 'Enter' || isComposing || keyCode === 229) {
+                return;
             }
-        });
+
+            event.preventDefault();
+            this.commitVideoFetch();
+        }, { capture: true });
     }
 
     /**

@@ -139,3 +139,32 @@ it('retains a refreshed collection with PHP empty-array options', async () => {
         data: { source: 'first', method: 'likes', options: {}, fieldId: undefined },
     });
 });
+
+it('searches on Enter before Plugin Kit’s input handles the key', () => {
+    const { dialog } = fixture();
+    vi.stubGlobal('Craft', { t: (_category: string, message: string) => message });
+    vi.stubGlobal('customElements', { whenDefined: () => new Promise(() => {}) });
+    const created: any[] = [];
+    vi.stubGlobal('document', { createElement: (tag: string) => {
+        const el: any = {
+            tag, listeners: {}, setAttribute: vi.fn(), appendChild: vi.fn(),
+            addEventListener: (type: string, listener: unknown, options: unknown) => { el.listeners[type] = { listener, options }; },
+        };
+        created.push(el);
+        return el;
+    } });
+    Object.assign(dialog, { currentSource: { handle: 'first', name: 'First' }, supportsSearch: () => true, renderVideoResults: vi.fn(), search: vi.fn() });
+    dialog.buildMain();
+    const { listener, options } = created.find((el) => el.tag === 'pk-input').listeners.keydown;
+    // pk-input stops Enter at its shadow input as an implicit form submit, so a bubbling listener never runs.
+    expect(options).toEqual({ capture: true });
+    const event = { key: 'Enter', preventDefault: vi.fn() };
+    // Enter that confirms an IME suggestion, as Chrome and Firefox send it, then Safari.
+    listener({ ...event, isComposing: true });
+    listener({ ...event, isComposing: false, keyCode: 229 });
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(dialog.search).not.toHaveBeenCalled();
+    listener(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(dialog.search).toHaveBeenCalled();
+});

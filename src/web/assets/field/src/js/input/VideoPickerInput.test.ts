@@ -250,3 +250,28 @@ it('keeps the source warning until a video is entered', () => {
     const { all } = mountField(false, { sourceCount: 0, sourceWarning: 'Connect a source', value: null });
     expect(all.some((node) => node.className === 'vp-source-warning')).toBe(true);
 });
+
+it('looks the URL up on Enter before Plugin Kit’s input handles the key', () => {
+    const { input } = fixture();
+    const listeners: Record<string, { listener: (event: unknown) => void; options: unknown }> = {};
+    input.allowUrlInput = true;
+    input.urlInput = { value: '', addEventListener: (type: string, listener: (event: unknown) => void, options: unknown) => {
+        listeners[type] = { listener, options };
+    } };
+    input.bindEvents();
+    const url = 'https://videos.example.com/watch/custom-123';
+    input.setPostedUrl(url);
+    // pk-input stops Enter at its shadow input as an implicit form submit, so a bubbling listener never runs.
+    expect(listeners.keydown.options).toEqual({ capture: true });
+    const event = { key: 'Enter', preventDefault: vi.fn() };
+    // Enter that confirms an IME suggestion, as Chrome and Firefox send it, then Safari.
+    listeners.keydown.listener({ ...event, isComposing: true });
+    listeners.keydown.listener({ ...event, isComposing: false, keyCode: 229 });
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(Craft.sendActionRequest).not.toHaveBeenCalled();
+    listeners.keydown.listener(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(Craft.sendActionRequest).toHaveBeenCalledWith('POST', 'video-picker/videos/get-video', {
+        data: { url, fieldId: undefined },
+    });
+});
