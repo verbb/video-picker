@@ -15,6 +15,7 @@
 - Fixed **Clear Source Cache** in **Utilities → Video Picker** showing a “Request missing required body param” error when no sources exist.
 - Fixed element index, relation field and card thumbnails from Video Picker fields always loading YouTube and Vimeo’s 640px image, instead of the smallest stored size that fills the thumbnail.
 - Fixed sources with the handle `new` being impossible to edit, as that handle is now reserved.
+- Fixed users with Access Video Picker but not the Sources permission getting a Video Picker item in the control panel sidebar that only opened a “User is not authorized to perform this action.” error.
 - Fixed the Videos Per Page and cache duration plugin settings saving a different number when a value was entered with a comma, such as “86,400” saving as 86.
 
 ## 2.3.0 - 2026-12-19

@@ -100,6 +100,12 @@ class VideoPicker extends Plugin
             ];
         }
 
+        // Every page in the section needs one of these, so a user with Access Video Picker alone would only get a
+        // sidebar item that opens a 403 page.
+        if (empty($nav['subnav'])) {
+            return null;
+        }
+
         return $nav;
     }
 
