@@ -144,7 +144,7 @@
     color: var(--pk-color-gray-600, #606060);
 }
 
-.vp-single-video-meta-author:hover {
+a.vp-single-video-meta-author:hover {
     color: var(--pk-color-gray-900, #0f0f0f);
 }
 

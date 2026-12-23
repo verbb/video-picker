@@ -297,6 +297,23 @@ it('keeps the editing controls on an editable field', () => {
     expect(labels).toEqual(expect.arrayContaining(['Open video', 'Refresh', 'Remove']));
 });
 
+it.each([
+    { state: 'everything', value: { authorName: 'Jo', authorUrl: 'https://vimeo.com/jo', plays: 5, date: '2020-01-01' }, details: /^Jo • .*plays • .*ago$/, href: 'https://vimeo.com/jo' },
+    { state: 'no author URL', value: { authorName: 'Library 1234', authorUrl: null, plays: 5, date: '2020-01-01' }, details: /^Library 1234 • .*plays • .*ago$/ },
+    { state: 'no author', value: { authorName: null, authorUrl: null, plays: 5, date: '2020-01-01' }, details: /^[^•]*plays • .*ago$/ },
+    { state: 'an author URL without a name', value: { authorName: '', authorUrl: 'https://vimeo.com/jo', plays: 5, date: null }, details: /^[^•]*plays$/ },
+    { state: 'no plays or date', value: { authorName: 'Jo', authorUrl: null, plays: null, date: null }, details: /^Jo$/ },
+    { state: 'only a date', value: { date: '2020-01-01' }, details: /^[^•]*ago$/ },
+    { state: 'no details', value: {}, details: /^$/ },
+])('shows only the details the provider gives ($state)', ({ value, details, href }) => {
+    const { all, labels } = mountField(false, { value: { url: 'https://vimeo.com/1', title: 'Selected', ...value } });
+    const row = all.find((node) => node.className === 'vp-single-video-meta-details');
+    expect(row.children.map((node: any) => node.textContent).join('')).toMatch(details);
+    expect(row.children.map((node: any) => node.href).filter(Boolean)).toEqual(href ? [href] : []);
+    // Only a link opens a new tab.
+    expect(labels.filter((label) => label.includes('new tab'))).toHaveLength(href ? 2 : 1);
+});
+
 it('previews a public video when the field has no usable source', () => {
     const { all, labels } = mountField(false, { sourceCount: 0, sourceWarning: 'Connect a source' });
     expect(all.some((node) => node.className === 'vp-source-warning')).toBe(false);

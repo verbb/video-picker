@@ -534,16 +534,19 @@ export class VideoPickerInput {
         const details = document.createElement('div');
         details.className = 'vp-single-video-meta-details';
 
-        const author = document.createElement('a');
-        author.className = 'vp-single-video-meta-author';
-        author.href = this.currentVideo.authorUrl ?? '#';
-        author.target = '_blank';
-        author.rel = 'noopener noreferrer';
-        const authorText = this.currentVideo.authorName ?? '';
-        author.textContent = authorText;
-        if (authorText) {
-            author.setAttribute('aria-label', this.newTabLabel(authorText));
+        // Several providers give the author's name but no page to link to.
+        const { authorName, authorUrl } = this.currentVideo;
+        let author: HTMLElement = document.createElement('span');
+        if (authorName && authorUrl) {
+            const authorLink = document.createElement('a');
+            authorLink.href = authorUrl;
+            authorLink.target = '_blank';
+            authorLink.rel = 'noopener noreferrer';
+            authorLink.setAttribute('aria-label', this.newTabLabel(authorName));
+            author = authorLink;
         }
+        author.className = 'vp-single-video-meta-author';
+        author.textContent = authorName ?? '';
 
         const plays = document.createElement('span');
         plays.className = 'vp-single-video-meta-plays';
@@ -553,13 +556,14 @@ export class VideoPickerInput {
         date.className = 'vp-single-video-meta-date';
         date.textContent = formatTimeAgo(this.currentVideo.date);
 
-        details.append(author);
+        // Any of these can be missing, so only separate the ones there are.
+        [author, plays, date].filter((part) => part.textContent).forEach((part, index) => {
+            if (index > 0) {
+                details.append(document.createTextNode(' • '));
+            }
 
-        if (plays.textContent) {
-            details.append(document.createTextNode(' • '), plays);
-        }
-
-        details.append(document.createTextNode(' • '), date);
+            details.append(part);
+        });
 
         const description = document.createElement('div');
         description.className = 'vp-single-video-meta-description';
