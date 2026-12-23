@@ -50,11 +50,14 @@ Check the metadata rather than the result of `getEmbedHtml()`. When discovery fa
 
 ## Building Your Own Iframe
 
-To write the iframe markup yourself, for example to wrap it in your own responsive container, use `craft.videoPicker.getEmbedUrl(url, params)` to get the player URL on its own. It takes the video URL and an optional hash of query parameters, which are added to the player URL as they are, so use the provider's own parameter names. It returns `null` when discovery fails or the provider's player isn't an iframe, so check the result before outputting it:
+To write the iframe markup yourself, for example to wrap it in your own responsive container, use `craft.videoPicker.getEmbedUrl(url, params)` to get the player URL on its own. It takes the video URL and an optional hash of query parameters, which are added to the player URL as they are, so use the provider's own parameter names. It returns `null` when discovery fails or the provider's player isn't an iframe. When a page is found but offers no player, it returns the page's own URL, so check `hasProviderCode` from `getEmbedData()` first, as in the previous example:
 
 ```twig
 {% set videoUrl = entry.videoUrl %}
-{% set playerUrl = videoUrl ? craft.videoPicker.getEmbedUrl(videoUrl, { rel: 0 }) : null %}
+{% set embed = videoUrl ? craft.videoPicker.getEmbedData(videoUrl) : null %}
+{% set playerUrl = embed and (embed.hasProviderCode ?? false)
+    ? craft.videoPicker.getEmbedUrl(videoUrl, { rel: 0 })
+    : null %}
 
 {% if playerUrl %}
     <div class="video-wrapper">
@@ -65,6 +68,6 @@ To write the iframe markup yourself, for example to wrap it in your own responsi
 {% endif %}
 ```
 
-For a YouTube URL, this outputs the YouTube player URL with `rel=0` added. Unlike `getEmbedHtml()`, the parameters aren't iframe attributes, so set the size and other attributes on your own `<iframe>` tag. The same embed host allowlist applies, because the URL comes from the same discovery.
+For a YouTube URL, this outputs the YouTube player URL with `rel=0` added. Unlike `getEmbedHtml()`, the parameters aren't iframe attributes, so set the size and other attributes on your own `<iframe>` tag. The same embed host allowlist applies, because the URL comes from the same discovery. Both helpers read the same cached discovery result, so checking `getEmbedData()` first doesn't fetch the page twice.
 
 Test a supported URL, an empty value and a URL outside your allowlist. The supported video should play, and the rejected URL should show the fallback without an iframe. [Cache](docs:feature-tour/cache) explains how to refresh previously discovered metadata.
