@@ -12,7 +12,9 @@ use Tests\Support\CpRequestContext;
 use Tests\Support\NonAdminUser;
 use craft\web\ErrorHandler as WebErrorHandler;
 use verbb\videopicker\VideoPicker;
+use verbb\videopicker\base\CredentialsSource;
 use verbb\videopicker\controllers\SourcesController;
+use verbb\videopicker\sources\Dailymotion;
 use verbb\videopicker\sources\Mux;
 
 /**
@@ -21,14 +23,33 @@ use verbb\videopicker\sources\Mux;
  */
 function videoPickerConnectMux(callable $handler, ?bool $showExceptionDetails = null): mixed
 {
-    $sources = VideoPicker::$plugin->getSources();
-    $source = new Mux([
+    return videoPickerConnectSource(new Mux([
         'name' => 'Connect error fixture',
         'handle' => 'connectError' . bin2hex(random_bytes(4)),
         'enabled' => true,
         'tokenId' => 'abc',
         'tokenSecret' => 'wrong',
-    ]);
+    ]), $handler, $showExceptionDetails);
+}
+
+/**
+ * Click Connect on a saved Dailymotion source. Its key and secret are new each time, so no access token is cached for
+ * them and Connect starts with the token request.
+ */
+function videoPickerConnectDailymotion(callable $handler, ?bool $showExceptionDetails = null): mixed
+{
+    return videoPickerConnectSource(new Dailymotion([
+        'name' => 'Connect error fixture',
+        'handle' => 'connectError' . bin2hex(random_bytes(4)),
+        'enabled' => true,
+        'apiKey' => 'abc' . bin2hex(random_bytes(4)),
+        'apiSecret' => 'wrong' . bin2hex(random_bytes(4)),
+    ]), $handler, $showExceptionDetails);
+}
+
+function videoPickerConnectSource(CredentialsSource $source, callable $handler, ?bool $showExceptionDetails = null): mixed
+{
+    $sources = VideoPicker::$plugin->getSources();
     expect($sources->saveSource($source, false))->toBeTrue();
 
     $originalClient = Craft::$container->getDefinitions()[Client::class] ?? null;
@@ -120,5 +141,53 @@ describe('Connect errors on credentials sources', function() {
         expect($response)->toBeInstanceOf(Exception::class)
             ->and($response->getMessage())->toContain('Unauthorized request')
             ->and($response->getMessage())->toContain('.php:');
+    });
+});
+
+/**
+ * Answer Dailymotion's access token request, which comes before its API request, so a wrong key or secret fails there.
+ */
+function videoPickerDailymotionToken(int $status, string $body, array &$requests): callable
+{
+    return function(RequestInterface $request) use ($status, $body, &$requests) {
+        $requests[] = $request->getMethod() . ' ' . $request->getUri();
+
+        return Create::promiseFor(new Response($status, ['Content-Type' => 'application/json'], $body));
+    };
+}
+
+describe('Connect errors on Dailymotion sources', function() {
+    it('shows Dailymotion’s reason when it rejects the key or secret', function() {
+        $requests = [];
+        $response = videoPickerConnectDailymotion(videoPickerDailymotionToken(400, '{"error":"invalid_client","error_description":"Invalid client credentials."}', $requests), false);
+        $message = videoPickerConnectMessage($response);
+
+        expect($requests)->toBe(['POST https://oauth2.dailymotion.com/v2/token'])
+            ->and($response->getStatusCode())->toBe(400)
+            ->and($message)->toContain('Dailymotion API error')
+            ->and($message)->toContain('invalid_client')
+            ->and($message)->not->toContain('.php');
+    });
+
+    it('shows Dailymotion’s reason when the token response holds an error', function() {
+        $requests = [];
+        $response = videoPickerConnectDailymotion(videoPickerDailymotionToken(200, '{"error":"invalid_client","error_description":"Invalid client credentials."}', $requests), false);
+
+        expect(videoPickerConnectMessage($response))->toBe('Dailymotion API error: Invalid client credentials.');
+    });
+
+    it('shows the plugin’s reason when the token response has no token', function() {
+        $requests = [];
+        $response = videoPickerConnectDailymotion(videoPickerDailymotionToken(200, '{}', $requests), false);
+
+        expect(videoPickerConnectMessage($response))->toBe('Unable to connect to Dailymotion. Check your credentials.');
+    });
+
+    it('shows a generic reason when the token request got no response', function() {
+        $response = videoPickerConnectDailymotion(fn(RequestInterface $request) => Create::rejectionFor(new ConnectException('cURL error 6: Could not resolve host: oauth2.dailymotion.com for https://oauth2.dailymotion.com/v2/token', $request)), false);
+        $message = videoPickerConnectMessage($response);
+
+        expect($message)->toBe('Unable to connect to the provider.')
+            ->and($message)->not->toContain('dailymotion.com');
     });
 });

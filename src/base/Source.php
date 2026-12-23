@@ -73,12 +73,18 @@ abstract class Source extends SavableComponent implements SourceInterface
         if ($throwError) {
             // The CP can show the provider's own response outside devMode, but not the file path in `$message`. A
             // failure with no response, such as a timeout, describes the request instead, so it gets a general reason.
-            $reason = $exception instanceof RequestException && $exception->getResponse()
-                ? Craft::t('video-picker', '{provider} API error: {message}', [
-                    'provider' => $source::displayName(),
-                    'message' => $messageText,
-                ])
-                : Craft::t('video-picker', 'Unable to connect to the provider.');
+            // A `ProviderException` already holds a reason that's safe to show, such as a failed Dailymotion token
+            // request inside a credentials request, so wrapping it again keeps that reason.
+            if ($exception instanceof ProviderException) {
+                $reason = $exception->getReason();
+            } else {
+                $reason = $exception instanceof RequestException && $exception->getResponse()
+                    ? Craft::t('video-picker', '{provider} API error: {message}', [
+                        'provider' => $source::displayName(),
+                        'message' => $messageText,
+                    ])
+                    : Craft::t('video-picker', 'Unable to connect to the provider.');
+            }
 
             // Keep the original exception so callers can still read the HTTP status.
             throw new ProviderException($message, $reason, $exception);
