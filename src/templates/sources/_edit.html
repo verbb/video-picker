@@ -99,7 +99,7 @@
 
 <div id="provider" class="hidden">
     {% for sourceType in sourceTypes %}
-        {% set isCurrent = (sourceType == className(source)) %}
+        {% set isCurrent = (sourceType == currentSourceType) %}
 
         <div class="source-settings-{{ sourceType | id }} {% if not isCurrent %}hidden{% endif %}">
             {% namespace 'types[' ~ sourceType ~ ']' %}
@@ -145,7 +145,7 @@
             label: 'Provider' | t('video-picker'),
             name: 'type',
             options: sourceOptions,
-            value: className(source),
+            value: currentSourceType,
             toggle: true,
             targetPrefix: '.source-settings-',
             required: true,

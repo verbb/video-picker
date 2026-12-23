@@ -28,4 +28,21 @@ class MissingSource extends Source implements MissingComponentInterface
     // =========================================================================
 
     public static string $providerHandle = 'missingSource';
+
+
+    // Public Methods
+    // =========================================================================
+
+    public function init(): void
+    {
+        parent::init();
+
+        // A source stored as a missing source has no record of the provider it stood in for.
+        $this->expectedType ??= static::class;
+    }
+
+    public function getSettingsHtml(): ?string
+    {
+        return $this->getPlaceholderHtml();
+    }
 }

@@ -120,6 +120,13 @@ class Sources extends Component
             $config['expectedType'] = $config['type'];
             unset($config['type']);
 
+            // The provider's own settings stay in `settings`, but Available Fields applies to every source.
+            $settings = Json::decodeIfJson($config['settings'] ?? []);
+
+            if (is_array($settings) && array_key_exists('fields', $settings)) {
+                $config['fields'] = $settings['fields'];
+            }
+
             return new sourceTypes\MissingSource($config);
         }
     }
@@ -280,6 +287,14 @@ class Sources extends Component
         }
 
         $sourceRecord = $this->_getSourceRecordById($source->id);
+        $type = $this->_typeForPersistence($source, $sourceRecord);
+
+        if ($source instanceof sourceTypes\MissingSource && $type === $sourceRecord->type) {
+            // The form can't show the settings of a missing provider, so keep them as stored. Available Fields is the
+            // only setting that can have changed.
+            $storedSettings = Json::decodeIfJson($sourceRecord->settings);
+            $settingsForPersistence = array_merge(is_array($storedSettings) ? $storedSettings : [], ['fields' => $source->fields]);
+        }
 
         // Config owns its overridden keys. Keep their underlying database values
         // (or no value for new sources) instead of serialising the effective model.
@@ -306,7 +321,7 @@ class Sources extends Component
         $sourceRecord->name = $source->name;
         $sourceRecord->handle = $source->handle;
         $sourceRecord->enabled = $this->_enabledForPersistence($source, $sourceRecord, $previousHandle);
-        $sourceRecord->type = get_class($source);
+        $sourceRecord->type = $type;
         $sourceRecord->settings = $settings;
 
         if ($isNewSource) {
@@ -324,7 +339,7 @@ class Sources extends Component
         try {
             $sourceRecord->save(false);
 
-            if (!$isNewSource && $previousType !== get_class($source)) {
+            if (!$isNewSource && $previousType !== $type) {
                 // A new provider must establish its own connection, even when the
                 // source keeps the same identity and field assignments.
                 Auth::getInstance()->getTokens()->deleteTokenByOwnerReference('video-picker', $source->id);
@@ -369,7 +384,7 @@ class Sources extends Component
             $newComparable = $newSettings;
             unset($prevComparable['fields'], $newComparable['fields']);
 
-            if ($previousType !== get_class($source) || $prevComparable != $newComparable) {
+            if ($previousType !== $type || $prevComparable != $newComparable) {
                 // A source built from the edit form has no cache of its own, so the connection
                 // status comes from the stored source. It's dropped when the credentials changed.
                 $source->keepConnectionCache($previousSource);
@@ -536,7 +551,7 @@ class Sources extends Component
             $storedSettings = [];
         }
 
-        $sameProvider = !$sourceRecord->type || $sourceRecord->type === get_class($source);
+        $sameProvider = !$sourceRecord->type || $sourceRecord->type === $this->_typeForPersistence($source, $sourceRecord);
 
         foreach (array_unique($overrideKeys) as $attribute) {
             if ($sameProvider && array_key_exists($attribute, $storedSettings)) {
@@ -568,6 +583,19 @@ class Sources extends Component
         }
 
         return $source->enabled;
+    }
+
+    /**
+     * A `MissingSource` stands in for a provider whose class can't be loaded. Keep the stored provider for it, so the
+     * source works again once the class is back. Call it before the record's `type` is set.
+     */
+    private function _typeForPersistence(SourceInterface $source, SourceRecord $sourceRecord): string
+    {
+        if ($source instanceof sourceTypes\MissingSource && $sourceRecord->type === $source->expectedType) {
+            return $sourceRecord->type;
+        }
+
+        return get_class($source);
     }
 
     private function _sources(): MemoizableArray

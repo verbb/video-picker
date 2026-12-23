@@ -8,6 +8,7 @@ use verbb\videopicker\base\CredentialSourceInterface;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\errors\ProviderException;
 use verbb\videopicker\fields\VideoPickerField;
+use verbb\videopicker\sources\MissingSource;
 
 use Craft;
 use craft\helpers\ArrayHelper;
@@ -90,6 +91,19 @@ class SourcesController extends Controller
             ];
         }
 
+        $currentSourceType = $source instanceof MissingSource ? $source->expectedType : get_class($source);
+
+        // A saved source's provider can be unregistered, or its class missing. Keep it selected, as the browser would
+        // otherwise select the first provider and saving would switch the source to it.
+        if (!isset($sourceInstances[$currentSourceType])) {
+            $allSourceTypes[] = $currentSourceType;
+            $sourceInstances[$currentSourceType] = $source;
+            $sourceOptions[] = [
+                'value' => $currentSourceType,
+                'label' => $source::displayName(),
+            ];
+        }
+
         // Sort them by name
         ArrayHelper::multisort($sourceOptions, 'label');
 
@@ -114,6 +128,7 @@ class SourcesController extends Controller
             'sourceOptions' => $sourceOptions,
             'sourceInstances' => $sourceInstances,
             'sourceTypes' => $allSourceTypes,
+            'currentSourceType' => $currentSourceType,
             'fieldOptions' => $this->_videoPickerFieldOptions(),
         ]);
     }

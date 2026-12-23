@@ -69,6 +69,7 @@
 - Fixed the Connect button on Dailymotion sources showing “Unable to connect to the provider.” instead of Dailymotion’s error when the API Key or API Secret was wrong and Dev Mode was off.
 - Fixed a server error when a user who can manage sources but not their credentials changed a source’s provider. They now see why the save was refused.
 - Fixed a server error when a source’s `config/video-picker.php` settings were for a different provider, such as after changing a YouTube source to Wistia. Settings the provider doesn’t have are now ignored.
+- Fixed a source whose provider class can’t be found being switched to another provider, and losing its settings and connection, when it was saved.
 - Fixed YouTube and Vimeo sources showing as configured, and being returned by `craft.videoPicker.getAllConfiguredSources()`, when the environment variables for their Client ID or Client Secret aren’t set.
 - Fixed Connect opening the provider’s error page when a YouTube or Vimeo source’s Client ID or Client Secret is missing.
 - Fixed the source edit page not showing which tab has the errors when a source couldn’t be saved.
