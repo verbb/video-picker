@@ -14,7 +14,7 @@ const DAILYMOTION_ID =
     /(?:https?:\/\/)?(?:www\.)?(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/i;
 
 const MUX_ID =
-    /(?:https?:\/\/)?(?:www\.)?(?:player\.mux\.com|stream\.mux\.com)\/([a-zA-Z0-9]+)/i;
+    /(?:https?:\/\/)?(?:www\.)?(?:player\.mux\.com\/(?:watch\/)?(?!watch(?:[/?#]|$))|stream\.mux\.com\/)([a-zA-Z0-9]+)/i;
 
 const WISTIA_ID =
     /(?:https?:\/\/)?(?:[\w.-]+\.)?wistia\.com\/medias\/([a-zA-Z0-9]+)|(?:https?:\/\/)?fast\.wistia\.net\/embed\/iframe\/([a-zA-Z0-9]+)/i;

@@ -102,7 +102,8 @@ class Mux extends CredentialsSource
     public function getVideoIdFromUrl(string $url): ?string
     {
         $patterns = [
-            '/(?:https?:\/\/)?(?:www\.)?player\.mux\.com\/([a-zA-Z0-9]+)/i',
+            // The player, or the watch page Mux gives for sharing. A watch page address without an ID isn't a video.
+            '/(?:https?:\/\/)?(?:www\.)?player\.mux\.com\/(?:watch\/)?(?!watch(?:[\/?#]|$))([a-zA-Z0-9]+)/i',
             '/(?:https?:\/\/)?(?:www\.)?stream\.mux\.com\/([a-zA-Z0-9]+)/i',
         ];
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use verbb\videopicker\VideoPicker;
 use verbb\videopicker\fields\VideoPickerField;
 use verbb\videopicker\records\Video as VideoRecord;
+use verbb\videopicker\sources\Mux;
 use verbb\videopicker\sources\Vimeo;
 use verbb\videopicker\sources\YouTube;
 
@@ -137,4 +138,18 @@ it('resolves capitalised hosts through the source in a Video Picker field', func
 })->with([
     'YouTube' => [UrlShapesYouTube::class, 'https://www.YouTube.com/watch?v=aBcDeFgHiJk', 'aBcDeFgHiJk'],
     'Vimeo' => [UrlShapesVimeo::class, 'https://Vimeo.com/987654321', '987654321'],
+]);
+
+it('reads the playback ID from Mux URLs', function(string $url, ?string $expected) {
+    expect((new Mux())->getVideoIdFromUrl($url))->toBe($expected);
+})->with([
+    'player' => ['https://player.mux.com/DS00Spx1CV902MCtPj5WknGlR102V5HFkDe', 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe'],
+    'player with options' => ['https://player.mux.com/DS00Spx1CV902MCtPj5WknGlR102V5HFkDe?autoplay=true', 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe'],
+    'watch page' => ['https://player.mux.com/watch/DS00Spx1CV902MCtPj5WknGlR102V5HFkDe', 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe'],
+    'watch page with options' => ['https://player.mux.com/watch/DS00Spx1CV902MCtPj5WknGlR102V5HFkDe?title=0', 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe'],
+    'stream' => ['https://stream.mux.com/DS00Spx1CV902MCtPj5WknGlR102V5HFkDe.m3u8', 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe'],
+    'ID that starts with watch' => ['https://player.mux.com/watch00Spx1CV902', 'watch00Spx1CV902'],
+    'watch page without a video' => ['https://player.mux.com/watch', null],
+    'watch page without a video, with a slash' => ['https://player.mux.com/watch/', null],
+    'watch page without a video, with options' => ['https://player.mux.com/watch?title=0', null],
 ]);

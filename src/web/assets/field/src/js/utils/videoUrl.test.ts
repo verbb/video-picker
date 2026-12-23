@@ -12,6 +12,9 @@ describe('isResolvableVideoUrl', () => {
         'https://vimeo.com/showcase/1234567/video/123456789',
         'https://dai.ly/x8abc12',
         'https://player.mux.com/abc123',
+        'https://player.mux.com/watch/abc123',
+        'https://player.mux.com/watch/abc123?title=0',
+        'https://stream.mux.com/abc123.m3u8',
         'https://fast.wistia.net/embed/iframe/abc123',
         'https://videodelivery.net/0123456789abcdef0123456789abcdef',
         'https://player.mediadelivery.net/embed/1/123e4567-e89b-12d3-a456-426614174000',
@@ -26,6 +29,9 @@ describe('isResolvableVideoUrl', () => {
         '',
         'https://www.youtube.com/watch?v=short',
         'https://example.com/video/123',
+        'https://player.mux.com/watch',
+        'https://player.mux.com/watch/',
+        'https://player.mux.com/watch?title=0',
         'javascript:alert(1)',
     ])('does not resolve incomplete or unsupported input: %s', (url) => {
         expect(isResolvableVideoUrl(url)).toBe(false);
