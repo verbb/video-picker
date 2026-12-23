@@ -33,7 +33,7 @@
 
     {% set sources = [] %}
     {% for source in craft.videoPicker.getAllSources() %}
-        {% set sources = [{ value: source.id, label: source.name }] | merge(sources) %}
+        {% set sources = sources | merge([{ value: source.id, label: source.name }]) %}
     {% endfor %}
 
     {# An empty select posts no `sourceId`, which the action requires. #}
