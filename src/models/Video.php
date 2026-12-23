@@ -5,6 +5,7 @@ use verbb\videopicker\VideoPicker;
 use verbb\videopicker\base\SourceInterface;
 use verbb\videopicker\helpers\Videos;
 
+use craft\base\MissingComponentInterface;
 use craft\base\Model;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Json;
@@ -188,7 +189,7 @@ class Video extends Model
 
     public function getEmbedHtml(array $options = []): ?string
     {
-        $source = $this->getSource();
+        $source = $this->_getEmbedSource();
 
         if (!$source) {
             if ($this->generic) {
@@ -203,7 +204,7 @@ class Video extends Model
 
     public function getEmbedUrl(array $options = []): ?string
     {
-        $source = $this->getSource();
+        $source = $this->_getEmbedSource();
 
         if (!$source) {
             if ($this->generic) {
@@ -234,6 +235,17 @@ class Video extends Model
 
     // Private Methods
     // =========================================================================
+
+    /**
+     * A source whose class no longer loads, such as a removed custom source, has no player to build. Treat it as gone,
+     * as for a deleted source, rather than build an iframe from its empty embed URL format.
+     */
+    private function _getEmbedSource(): ?SourceInterface
+    {
+        $source = $this->getSource();
+
+        return $source instanceof MissingComponentInterface ? null : $source;
+    }
 
     private function _getEmbedOptions(SourceInterface $source, array $options): array
     {
