@@ -29,7 +29,7 @@ The URL of the author’s profile or channel.
 
 **Type:** `String`
 
-The author’s username on the provider’s platform.
+The author’s username on the provider’s platform. Of the built-in providers, Video Picker only gets one from Dailymotion, so it’s `null` for the others.
 :::
 
 ::: reference

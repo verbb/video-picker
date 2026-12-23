@@ -431,6 +431,8 @@ class Dailymotion extends CredentialsSource
         $video->authorName = $data['profile']['display_name']
             ?? $data['profile']['name']
             ?? null;
+        // API v2 calls the username `name`.
+        $video->authorUsername = $data['profile']['name'] ?? null;
         $video->date = $this->_parseDate($data['created_at'] ?? null);
         $video->description = $data['description'] ?? null;
         $video->sourceHandle = $this->handle;
