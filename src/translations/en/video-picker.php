@@ -221,6 +221,7 @@ return [
   '{num}B plays' => '{num}B plays',
   '{num}K plays' => '{num}K plays',
   '{num}M plays' => '{num}M plays',
+  '{num} play' => '{num} play',
   '{num} plays' => '{num} plays',
   '{provider} connected.' => '{provider} connected.',
   '{provider} disconnected.' => '{provider} disconnected.',

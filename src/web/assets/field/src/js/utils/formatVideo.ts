@@ -3,6 +3,13 @@
  * Kept pure so the input preview card and any future surfaces share one contract.
  */
 
+/** One decimal at most, with the separators of the user's formatting locale. */
+const shortNumber = (value: number): string => {
+    const short = Number(value.toFixed(1));
+
+    return Craft.formatNumber(short, Number.isInteger(short) ? ',.0f' : ',.1f');
+};
+
 export const formatPlays = (value: number | null | undefined): string => {
     // Providers that don't report a play count leave it null, which isn't the same as 0 plays.
     if (value === null || value === undefined) {
@@ -11,22 +18,24 @@ export const formatPlays = (value: number | null | undefined): string => {
 
     const num = value;
 
-    if (num >= 1_000_000_000) {
-        const short = (num / 1_000_000_000).toFixed(1).replace(/\.0$/, '');
-
-        return Craft.t('video-picker', '{num}B plays', { num: short });
+    // B and M start where the unit below would round up to 1000.
+    if (num >= 999_950_000) {
+        return Craft.t('video-picker', '{num}B plays', { num: shortNumber(num / 1_000_000_000) });
     }
 
-    if (num >= 1_000_000) {
-        const short = (num / 1_000_000).toFixed(1).replace(/\.0$/, '');
-
-        return Craft.t('video-picker', '{num}M plays', { num: short });
+    if (num >= 999_950) {
+        return Craft.t('video-picker', '{num}M plays', { num: shortNumber(num / 1_000_000) });
     }
 
     if (num >= 1_000) {
-        const short = (num / 1_000).toFixed(1).replace(/\.0$/, '');
+        return Craft.t('video-picker', '{num}K plays', { num: shortNumber(num / 1_000) });
+    }
 
-        return Craft.t('video-picker', '{num}K plays', { num: short });
+    // A message of its own. A site that has only translated `{num} plays` keeps using that, which can hold its own plural.
+    const messages = Craft.translations?.['video-picker'] ?? {};
+
+    if (num === 1 && ('{num} play' in messages || !('{num} plays' in messages))) {
+        return Craft.t('video-picker', '{num} play', { num });
     }
 
     return Craft.t('video-picker', '{num} plays', { num });
