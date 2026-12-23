@@ -10,6 +10,7 @@ use Craft;
 use craft\base\Field;
 use craft\base\SavableComponent;
 use craft\helpers\App;
+use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Json;
@@ -309,7 +310,7 @@ abstract class Source extends SavableComponent implements SourceInterface
             'supportsBrowse' => $this->supportsBrowse(),
             'supportsSearch' => $this->supportsSearch(),
             // Lazy explorer: skip provider collection discovery unless this source is hydrated.
-            'sections' => $explorerSections,
+            'sections' => $this->_translateExplorerSections($explorerSections),
         ];
     }
 
@@ -839,6 +840,44 @@ abstract class Source extends SavableComponent implements SourceInterface
         if (!array_key_exists('connection', $this->cache)) {
             $this->cache['connection'] = null;
         }
+    }
+
+    /**
+     * Translate section names, and the names of the plugin's own collections, for the current user. The cache is shared
+     * by every user, so it keeps the untranslated names.
+     */
+    private function _translateExplorerSections(array $sections): array
+    {
+        // Sections are models when they've just been fetched, and arrays when they come from the saved cache.
+        $sections = ArrayHelper::toArray($sections);
+
+        foreach ($sections as &$section) {
+            $section['name'] = $this->_translateExplorerName($section['name'] ?? null);
+
+            foreach ($section['collections'] ?? [] as $key => $collection) {
+                $section['collections'][$key]['name'] = $this->_translateExplorerName($collection['name'] ?? null, $collection['options'] ?? []);
+            }
+        }
+
+        return $sections;
+    }
+
+    private function _translateExplorerName(?string $name, array $options = []): ?string
+    {
+        if (!$options) {
+            return $name ? Craft::t('video-picker', $name) : $name;
+        }
+
+        $id = $options['id'] ?? '';
+
+        // A collection with options is one of the provider's, such as a playlist, and keeps the name it has there. One
+        // without a name got one of these instead.
+        return match ($name) {
+            'Collection ' . $id => Craft::t('video-picker', 'Collection {id}', ['id' => $id]),
+            'Folder ' . $id => Craft::t('video-picker', 'Folder {id}', ['id' => $id]),
+            'Project ' . $id => Craft::t('video-picker', 'Project {id}', ['id' => $id]),
+            default => $name,
+        };
     }
 
     private function _getExplorerCache(): array

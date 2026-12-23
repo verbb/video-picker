@@ -342,6 +342,8 @@ Returns whether editors can search the provider in the video explorer. `OAuthSou
 **Returns:** `array`
 
 Returns the sections and collections shown in the video explorer, as `Section` models holding `Collection` models. Each collection’s `method` names the `fetchVideos[Method]()` method that loads its videos. This method is protected.
+
+The explorer translates section names, and the names of collections without `options`, with the `video-picker` category. Return them untranslated, because the sections are cached for every user.
 :::
 
 ::: reference
