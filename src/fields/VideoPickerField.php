@@ -14,6 +14,7 @@ use craft\base\Field;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\TypeLoader;
 use craft\gql\types\DateTime;
+use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\helpers\Html;
@@ -73,6 +74,7 @@ class VideoPickerField extends Field
             'value' => $value,
             'showExplorer' => $this->showExplorer,
             'showPreview' => $this->showPreview,
+            'devMode' => App::devMode(),
             'sourceCount' => count(VideoPicker::$plugin->getSources()->getAllEnabledSources()),
             'sourceWarning' => Markdown::processParagraph(Craft::t('video-picker', 'Provide at least one enabled [source]({link}) to browse videos and fetch video data.', [
                 'link' => UrlHelper::cpUrl('video-picker/sources'),

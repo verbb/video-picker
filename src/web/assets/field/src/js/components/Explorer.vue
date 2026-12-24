@@ -277,7 +277,7 @@ export default {
                     }
                 })
                 .catch((error) => {
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.settings.devMode);
 
                     this.sourcesError = `<strong>${info.heading}</strong><br><small>${info.text}<br>${info.trace}</small>`;
                 })
@@ -302,7 +302,7 @@ export default {
                     this.nextPage = response.data.nextPage;
                 })
                 .catch((error) => {
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.settings.devMode);
 
                     this.videosError = `<strong>${info.heading}</strong><br><small>${info.text}<br>${info.trace}</small>`;
                 })
@@ -334,7 +334,7 @@ export default {
                     this.nextPage = response.data.nextPage;
                 })
                 .catch((error) => {
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.settings.devMode);
 
                     this.videosError = `<strong>${info.heading}</strong><br><small>${info.text}<br>${info.trace}</small>`;
                 })
@@ -361,7 +361,7 @@ export default {
                     this.nextPage = response.data.nextPage;
                 })
                 .catch((error) => {
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.settings.devMode);
 
                     this.videosError = `<strong>${info.heading}</strong><br><small>${info.text}<br>${info.trace}</small>`;
                 })

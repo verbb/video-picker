@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The JavaScript stack trace for a failed request in the field and **Browse videos** is now only shown in Dev Mode.
+
 ## 1.0.11 - 2026-11-30
 
 ### Changed

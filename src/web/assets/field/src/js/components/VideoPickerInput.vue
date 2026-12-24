@@ -299,7 +299,7 @@ export default {
                     }
                 })
                 .catch((error) => {
-                    const info = getErrorMessage(error);
+                    const info = getErrorMessage(error, this.settings.devMode);
 
                     this.videoError = `<strong>${info.heading}</strong><br><small>${info.text}<br>${info.trace}</small>`;
                 })
