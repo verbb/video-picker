@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 - 2026-12-24
 
 ### Changed
 - Updated the instructions for **Video Cache Duration**, a field’s **Placeholder** and a Bunny Stream source’s **Library ID** to explain when each one applies and what changing it affects.

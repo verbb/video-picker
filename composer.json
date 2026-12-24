@@ -2,7 +2,7 @@
     "name": "verbb/video-picker",
     "description": "A Craft CMS field for browsing and selecting videos from supported providers.",
     "type": "craft-plugin",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "keywords": [
         "craft",
         "cms",
