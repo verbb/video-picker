@@ -15,6 +15,8 @@ Video Picker's permissions separate the editors who choose videos in a field fro
 
 **Manage source credentials and connections** is nested under **Sources** and only applies to the source screens. Without it, someone with **Sources** sees credentials redacted and can't add or change them, switch a source to a different provider, or add or change environment variable and alias references in a source's settings. They can still enable or disable a source, choose its **Available Fields** and delete it.
 
+With it, someone who isn't an admin can type credentials into a source and keep any environment variables already saved there. Only admins can point a setting at a different environment variable.
+
 [Custom sources](docs:developers/custom-sources#methods) that use API keys are stricter by default. Someone without **Manage source credentials and connections** can’t create one or change its **Available Fields**, unless its class says which of its settings are credentials.
 
 Admins have every permission, and Video Picker's settings are only available to admins. Keep **Manage source credentials and connections** for the people who manage your provider accounts, because it controls which account each source reads videos from.

@@ -46,6 +46,8 @@ Check `getEmbedData()` before generating the player:
 
 `getEmbedData()` returns an array containing `error` when discovery fails, including rejected or unsupported URLs. When a page is found but offers no player, `hasProviderCode` is `false` and `code` is an iframe of the page itself. The check above handles both cases without exposing the error details to visitors.
 
+When discovery succeeds, the array also has details about the page that you can show beside the player. These are `title`, `description`, `url`, `image`, `authorName`, `authorUrl`, `providerName`, `providerUrl` and `publishedTime`, and any of them can be `null`. With the [`resolveHiResEmbedImage`](docs:get-started/configuration#resolvehiresembedimage) setting on, `imageWidth` and `imageHeight` are included when an image could be measured.
+
 Check the metadata rather than the result of `getEmbedHtml()`. When discovery fails it returns an empty string, but when a provider supplies a widget instead of an iframe it wraps that markup in a sandboxed iframe, so a non-empty result doesn't prove a working player. Apply `raw` only to embed markup from the providers you trust.
 
 ## Building Your Own Iframe

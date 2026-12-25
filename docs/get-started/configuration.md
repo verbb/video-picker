@@ -158,9 +158,9 @@ return [
 
 Test pasted URLs from every supported provider after enabling the allowlist. A rejected URL produces an `error` result from `getEmbedData()`. Follow the [generic embed example](docs:template-guides/rendering-videos-from-urls#resolve-generic-embed-data) to check it before outputting a player.
 
-## OAuth Source Credentials
+## Source Credentials
 
-Supply OAuth client credentials in `config/video-picker.php` when you want to preconfigure OAuth sources. The key for each item must match the source handle. Keep secrets in environment variables. Credential-based sources, which use API tokens, are configured in the control panel instead.
+Supply a source's credentials in `config/video-picker.php` when you want them to come from your config file instead of the control panel. Create the source in the control panel first, then use its handle as the key for its settings. Keep secrets in environment variables.
 
 ```php
 <?php
@@ -188,9 +188,15 @@ return [
                 'clientId' => '$YOUTUBE_CLIENT_ID',
                 'clientSecret' => '$YOUTUBE_CLIENT_SECRET',
             ],
+            'bunnyStream' => [
+                'libraryId' => '$BUNNY_LIBRARY_ID',
+                'streamApiKey' => '$BUNNY_STREAM_API_KEY',
+            ],
         ],
     ],
 ];
 ```
+
+Vimeo and YouTube use a client ID and secret, while sources that connect with API tokens use their own setting names, such as `libraryId` and `streamApiKey` for Bunny Stream, or `tokenId` and `tokenSecret` for Mux.
 
 Pass environment-variable references as literal strings. Video Picker resolves them when the provider uses the credentials, while preserving the references as configuration rather than replacing them with their secret values when the configuration file loads.

@@ -8,12 +8,12 @@ In **GraphQL → Schemas**, edit the schema used by your access token and allow 
 
 ## Query a Video
 
-Replace `blog_blog_Entry` and `videoPickerField` below with the generated entry type and field handle from your project.
+Replace `blog_Entry` and `videoPickerField` below with the names from your project. The first is your entry type’s handle followed by `_Entry`, and the second is your field’s handle.
 
 ```graphql
 {
     entries(id: 1234) {
-        ... on blog_blog_Entry {
+        ... on blog_Entry {
             videoPickerField {
                 url
                 date
@@ -85,7 +85,7 @@ A populated field returns data in this shape:
 ```graphql
 {
     entries(id: 1234) {
-        ... on blog_blog_Entry {
+        ... on blog_Entry {
             videoPickerField {
                 title @trim
                 date @formatDateTime(format: "j F Y")
@@ -104,7 +104,7 @@ Request `embedHtml` for a ready-made iframe, or `embedUrl` to build your own pla
 ```graphql
 {
   entries(section: "blog", limit: 1) {
-    ... on blog_blog_Entry {
+    ... on blog_Entry {
       videoPickerField {
         title
         embedUrl
@@ -131,4 +131,4 @@ Request `embedHtml` for a ready-made iframe, or `embedUrl` to build your own pla
 }
 ```
 
-This example uses a source with the handle `youTube`. Attributes set in the field’s embed defaults are added to the iframe or replace these ones.
+This example uses a source with the handle `youTube`. The field’s embed defaults only change the player URL in `src`. To use different iframe attributes, request `embedUrl` and write your own iframe.

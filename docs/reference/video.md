@@ -134,6 +134,14 @@ The video’s height in pixels, when the provider reports it.
 :::
 
 ::: reference
+### `generic`
+
+**Type:** `bool`
+
+Whether the video came from a generic embed lookup, because no enabled source handles its URL. A generic video has no source, `id`, `duration` or `plays`, but can still be embedded.
+:::
+
+::: reference
 ### `raw`
 
 **Type:** `array`

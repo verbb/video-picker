@@ -17,3 +17,7 @@ Follow these steps to configure Vimeo for Video Picker.
 1. Copy the **Client ID** and **Client Secret** values and paste into the fields in Video Picker.
 1. Turn on **Enabled** and save the source, then click **Connect** and authorise access to the Vimeo account.
 1. Return to the source and confirm it reports a connected account before opening a Video Picker field.
+
+### EU and UK Browsing
+
+Vimeo [restricts some browsing](https://help.vimeo.com/hc/en-us/articles/30298226209169-Changes-to-Vimeo-com-in-the-EU-and-UK) for people in the EU and UK. Turn on **EU/UK Browsing** in the source’s settings, or set `euRestricted` to `true` for the source in [`config/video-picker.php`](docs:get-started/configuration#source-credentials), when this applies to your editors. The video explorer then leaves out search and the **Channels** collections for that source.
