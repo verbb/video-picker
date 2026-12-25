@@ -80,6 +80,47 @@ describe('Environment variables in source settings', function() {
         }
     });
 
+    it('refuses a new reference in settings posted as JSON', function() {
+        videoPickerLoginCredentialManager();
+
+        try {
+            $response = videoPickerPostSourceAction('save', [
+                'type' => BunnyStream::class,
+                'name' => 'JSON reference fixture',
+                'handle' => 'jsonReferenceFixture',
+                'types' => [BunnyStream::class => json_encode([
+                    'libraryId' => '$CRAFT_SECURITY_KEY',
+                    'streamApiKey' => 'literal-stream-key',
+                ])],
+            ]);
+
+            expect($response->data['errors']['libraryId'] ?? [])->toBe([VIDEO_PICKER_REFERENCE_ERROR])
+                ->and(VideoPicker::$plugin->getSources()->getSourceByHandle('jsonReferenceFixture'))->toBeNull();
+        } finally {
+            videoPickerDeleteFixture('jsonReferenceFixture');
+        }
+    });
+
+    it('still saves literal settings posted as JSON', function() {
+        videoPickerLoginCredentialManager();
+
+        try {
+            videoPickerPostSourceAction('save', [
+                'type' => BunnyStream::class,
+                'name' => 'JSON literal fixture',
+                'handle' => 'jsonLiteralFixture',
+                'types' => [BunnyStream::class => json_encode([
+                    'libraryId' => 'literal-library',
+                    'streamApiKey' => 'literal-stream-key',
+                ])],
+            ]);
+
+            expect(VideoPicker::$plugin->getSources()->getSourceByHandle('jsonLiteralFixture')?->libraryId)->toBe('literal-library');
+        } finally {
+            videoPickerDeleteFixture('jsonLiteralFixture');
+        }
+    });
+
     it('lets admins save a new reference', function() {
         AdminUser::login();
 

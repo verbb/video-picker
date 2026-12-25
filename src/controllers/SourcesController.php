@@ -168,7 +168,7 @@ class SourcesController extends Controller
             'handle' => $this->request->getParam('handle'),
             'enabled' => (bool)$this->request->getParam('enabled'),
             'fields' => $fields,
-            'settings' => $this->request->getParam("types.$type"),
+            'settings' => $this->_postedSettings((string)$type),
         ]);
 
         $canManageSourceCredentials = Craft::$app->getUser()->checkPermission(VideoPicker::MANAGE_SOURCE_CREDENTIALS_PERMISSION);
@@ -235,9 +235,9 @@ class SourcesController extends Controller
         }
 
         // Merge posted provider settings so Refresh reflects unsaved form values (Formie pattern).
-        $settings = $this->request->getParam("types.$type", []);
+        $settings = $this->_postedSettings($type);
 
-        if ($type && is_array($settings)) {
+        if ($type) {
             $source = VideoPicker::$plugin->getSources()->createSource([
                 'id' => $source->id,
                 'name' => $this->request->getParam('name', $source->name),
@@ -380,6 +380,21 @@ class SourcesController extends Controller
     }
 
     /**
+     * Creating a source also accepts its settings as a JSON string, so decode them once here. That way, what's checked
+     * is always what's saved.
+     */
+    private function _postedSettings(string $type): array
+    {
+        $settings = $this->request->getParam("types.$type");
+
+        if (is_string($settings)) {
+            $settings = Json::decodeIfJson($settings);
+        }
+
+        return is_array($settings) ? $settings : [];
+    }
+
+    /**
      * Credential managers who aren't admins can type credentials, but only admins can point a setting at an
      * environment variable, because resolved values reach embed URLs, CP labels and OAuth authorize URLs. Posted
      * settings are compared with the database values, not config overrides, since overrides are never saved from
@@ -387,8 +402,7 @@ class SourcesController extends Controller
      */
     private function _environmentSettingsViolation(string $type, SourceInterface $source, ?SourceInterface $storedSource, array $overrideHandles): ?EnvironmentSettingsViolation
     {
-        $posted = $this->request->getParam("types.$type");
-        $posted = is_array($posted) ? $posted : [];
+        $posted = $this->_postedSettings($type);
 
         // Config overrides replace posted values for their keys, so a reference the form shows from config isn't one
         // the user added.
