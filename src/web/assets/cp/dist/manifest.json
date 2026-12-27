@@ -1,18 +1,18 @@
 {
   "../../../../node_modules/@verbb/plugin-kit-web/dist/components/state-panel/pk-state-panel.js": {
-    "file": "assets/pk-state-panel-6vp8Wzoi.js",
+    "file": "assets/pk-state-panel-DY0Gyhx8.js",
     "name": "pk-state-panel",
     "src": "../../../../node_modules/@verbb/plugin-kit-web/dist/components/state-panel/pk-state-panel.js",
     "isDynamicEntry": true
   },
   "src/safeCustomElementDefine.js": {
-    "file": "assets/safeCustomElementDefine-nWMjP1WF.js",
+    "file": "assets/safeCustomElementDefine-UCb8DBk2.js",
     "name": "safeCustomElementDefine",
     "src": "src/safeCustomElementDefine.js",
     "isDynamicEntry": true
   },
   "src/video-picker-cp.js": {
-    "file": "assets/video-picker-cp-DIq5UeOD.js",
+    "file": "assets/video-picker-cp-ClLVyOeg.js",
     "name": "video-picker-cp",
     "src": "src/video-picker-cp.js",
     "isEntry": true,

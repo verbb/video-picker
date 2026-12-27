@@ -1,27 +1,27 @@
 {
-  "_videoPickerPkComponents-BPhH2-9D.js": {
-    "file": "assets/videoPickerPkComponents-BPhH2-9D.js",
+  "_videoPickerPkComponents-D2b9ywXN.js": {
+    "file": "assets/videoPickerPkComponents-D2b9ywXN.js",
     "name": "videoPickerPkComponents"
   },
   "field/src/js/plugin-kit-register.ts": {
-    "file": "assets/pluginKit-CIGLQl_h.js",
+    "file": "assets/pluginKit-5r2CDnWU.js",
     "name": "pluginKit",
     "src": "field/src/js/plugin-kit-register.ts",
     "isEntry": true,
     "imports": [
-      "_videoPickerPkComponents-BPhH2-9D.js"
+      "_videoPickerPkComponents-D2b9ywXN.js"
     ],
     "css": [
       "assets/pluginKit-825DE1v8.css"
     ]
   },
   "field/src/js/video-picker.ts": {
-    "file": "assets/video-picker-9WI036_N.js",
+    "file": "assets/video-picker-RWanBjGw.js",
     "name": "video-picker",
     "src": "field/src/js/video-picker.ts",
     "isEntry": true,
     "imports": [
-      "_videoPickerPkComponents-BPhH2-9D.js"
+      "_videoPickerPkComponents-D2b9ywXN.js"
     ],
     "css": [
       "assets/video-picker-SqrL1jq7.css"
