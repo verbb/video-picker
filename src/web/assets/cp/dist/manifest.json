@@ -1,6 +1,6 @@
 {
   "../../../../node_modules/@verbb/plugin-kit-web/dist/components/state-panel/pk-state-panel.js": {
-    "file": "assets/pk-state-panel-C-nAVds1.js",
+    "file": "assets/pk-state-panel-6vp8Wzoi.js",
     "name": "pk-state-panel",
     "src": "../../../../node_modules/@verbb/plugin-kit-web/dist/components/state-panel/pk-state-panel.js",
     "isDynamicEntry": true
@@ -12,7 +12,7 @@
     "isDynamicEntry": true
   },
   "src/video-picker-cp.js": {
-    "file": "assets/video-picker-cp-CuMn95mq.js",
+    "file": "assets/video-picker-cp-DIq5UeOD.js",
     "name": "video-picker-cp",
     "src": "src/video-picker-cp.js",
     "isEntry": true,
@@ -21,7 +21,7 @@
       "../../../../node_modules/@verbb/plugin-kit-web/dist/components/state-panel/pk-state-panel.js"
     ],
     "css": [
-      "assets/video-picker-cp-C1k1oImr.css"
+      "assets/video-picker-cp-CtNxVLDJ.css"
     ]
   }
 }

@@ -4,7 +4,7 @@
     "name": "videoPickerPkComponents"
   },
   "field/src/js/plugin-kit-register.ts": {
-    "file": "assets/pluginKit-CxnF3bET.js",
+    "file": "assets/pluginKit-CIGLQl_h.js",
     "name": "pluginKit",
     "src": "field/src/js/plugin-kit-register.ts",
     "isEntry": true,
@@ -12,11 +12,11 @@
       "_videoPickerPkComponents-BPhH2-9D.js"
     ],
     "css": [
-      "assets/pluginKit-CkJ7A1HB.css"
+      "assets/pluginKit-825DE1v8.css"
     ]
   },
   "field/src/js/video-picker.ts": {
-    "file": "assets/video-picker-DBcAQP1_.js",
+    "file": "assets/video-picker-9WI036_N.js",
     "name": "video-picker",
     "src": "field/src/js/video-picker.ts",
     "isEntry": true,
