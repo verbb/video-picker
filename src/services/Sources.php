@@ -641,7 +641,7 @@ class Sources extends Component
             ->orderBy(['sortOrder' => SORT_ASC]);
     }
 
-    private function _getSourceRecordById(int $sourceId = null): ?SourceRecord
+    private function _getSourceRecordById(?int $sourceId = null): ?SourceRecord
     {
         if ($sourceId !== null) {
             $sourceRecord = SourceRecord::findOne(['id' => $sourceId]);
